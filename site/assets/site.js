@@ -1,97 +1,76 @@
-// Motif marketing site — small progressive enhancements. Everything works without it.
-(() => {
-  const root = document.documentElement
-  root.classList.add('js')
-
-  const store = {
-    get(key) { try { return localStorage.getItem(key) } catch { return null } },
-    set(key, value) { try { localStorage.setItem(key, value) } catch { /* storage unavailable */ } },
-  }
-
-  // Theme: explicit choice wins, otherwise follow the system.
-  const saved = store.get('motif-site-theme')
+// Theme is the only preference this site stores.
+const root = document.documentElement
+const themeKey = 'motif-site-theme'
+const systemTheme = matchMedia('(prefers-color-scheme: dark)')
+try {
+  const saved = localStorage.getItem(themeKey)
   if (saved === 'light' || saved === 'dark') root.dataset.theme = saved
-  const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches
-  const currentTheme = () => root.dataset.theme || (systemDark() ? 'dark' : 'light')
+} catch {
+  // The site also works when storage is unavailable.
+}
 
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('.theme-toggle').forEach(button => {
-      const sync = () => button.setAttribute('aria-label', currentTheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme')
-      sync()
-      button.addEventListener('click', () => {
-        const next = currentTheme() === 'dark' ? 'light' : 'dark'
-        root.dataset.theme = next
-        store.set('motif-site-theme', next)
-        sync()
-      })
-    })
-
-    // Mobile menu
-    const menuButton = document.querySelector('.menu-toggle')
-    const links = document.getElementById('nav-links')
-    if (menuButton && links) {
-      const setOpen = open => {
-        links.classList.toggle('is-open', open)
-        menuButton.setAttribute('aria-expanded', String(open))
-      }
-      menuButton.addEventListener('click', () => setOpen(!links.classList.contains('is-open')))
-      links.addEventListener('click', event => { if (event.target.closest('a')) setOpen(false) })
-      document.addEventListener('keydown', event => { if (event.key === 'Escape') setOpen(false) })
-      window.matchMedia('(min-width: 861px)').addEventListener('change', event => { if (event.matches) setOpen(false) })
-    }
-
-    // Header border once scrolled
-    const header = document.querySelector('.site-header')
-    if (header) {
-      const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 8)
-      onScroll()
-      window.addEventListener('scroll', onScroll, { passive: true })
-    }
-
-    // Copy buttons for terminal blocks
-    document.querySelectorAll('[data-copy]').forEach(button => {
-      button.addEventListener('click', async () => {
-        const target = document.getElementById(button.dataset.copy)
-        if (!target) return
-        const text = [...target.querySelectorAll('[data-cmd]')].map(line => line.textContent).join('\n') || target.textContent
-        const label = button.querySelector('span')
-        try {
-          await navigator.clipboard.writeText(text)
-          if (label) label.textContent = 'Copied'
-        } catch {
-          if (label) label.textContent = 'Select & copy'
-        }
-        setTimeout(() => { if (label) label.textContent = 'Copy' }, 1800)
-      })
-    })
-
-    // Reveal on scroll
-    const reveals = document.querySelectorAll('.reveal')
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) { entry.target.classList.add('is-in'); observer.unobserve(entry.target) }
-        })
-      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 })
-      reveals.forEach(element => observer.observe(element))
-    } else {
-      reveals.forEach(element => element.classList.add('is-in'))
-    }
-
-    // Highlight the active in-page section in sub-navs and tables of contents
-    const tocLinks = [...document.querySelectorAll('.subnav a[href^="#"], .toc a[href^="#"]')]
-    if (tocLinks.length && 'IntersectionObserver' in window) {
-      const byId = new Map(tocLinks.map(link => [link.getAttribute('href').slice(1), link]))
-      const spy = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (!entry.isIntersecting) return
-          tocLinks.forEach(link => link.classList.remove('is-active'))
-          byId.get(entry.target.id)?.classList.add('is-active')
-        })
-      }, { rootMargin: '-30% 0px -60% 0px' })
-      byId.forEach((_, id) => { const section = document.getElementById(id); if (section) spy.observe(section) })
-    }
-
-    document.querySelectorAll('[data-year]').forEach(element => { element.textContent = String(new Date().getFullYear()) })
+document.addEventListener('DOMContentLoaded', () => {
+  const themeButton = document.querySelector('.theme-toggle')
+  const currentTheme = () => root.dataset.theme || (systemTheme.matches ? 'dark' : 'light')
+  const syncThemeButton = () => {
+    const isDark = currentTheme() === 'dark'
+    themeButton.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme')
+    themeButton.querySelector('.sun').toggleAttribute('hidden', isDark)
+    themeButton.querySelector('.moon').toggleAttribute('hidden', !isDark)
+  }
+  syncThemeButton()
+  themeButton.hidden = false
+  systemTheme.addEventListener('change', syncThemeButton)
+  themeButton.addEventListener('click', () => {
+    root.dataset.theme = currentTheme() === 'dark' ? 'light' : 'dark'
+    try { localStorage.setItem(themeKey, root.dataset.theme) } catch { /* Keep the current choice. */ }
+    syncThemeButton()
   })
-})()
+
+  const menu = document.querySelector('.menu-toggle')
+  const nav = menu.closest('nav')
+  const mobile = matchMedia('(max-width: 760px)')
+  const isOpen = () => menu.getAttribute('aria-expanded') === 'true'
+  const setOpen = open => menu.setAttribute('aria-expanded', String(open))
+  const syncMenu = () => {
+    const focusWasInLinks = nav.querySelector('.nav-links').contains(document.activeElement)
+    setOpen(false)
+    menu.hidden = !mobile.matches
+    if (mobile.matches && focusWasInLinks) menu.focus()
+  }
+  syncMenu()
+  mobile.addEventListener('change', syncMenu)
+  menu.addEventListener('click', () => setOpen(!isOpen()))
+  nav.addEventListener('focusout', event => {
+    if (event.relatedTarget && !nav.contains(event.relatedTarget)) setOpen(false)
+  })
+  document.addEventListener('click', event => {
+    if (!nav.contains(event.target)) setOpen(false)
+  })
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && isOpen()) {
+      setOpen(false)
+      menu.focus()
+    }
+  })
+
+  document.querySelectorAll('[data-copy]').forEach(button => {
+    const target = document.getElementById(button.dataset.copy)
+    const text = target.textContent.trim()
+    const status = document.createElement('span')
+    status.className = 'copy-status'
+    status.setAttribute('role', 'status')
+    button.before(status)
+    button.hidden = false
+    button.setAttribute('aria-label', 'Copy ' + target.dataset.label)
+    button.addEventListener('click', async () => {
+      status.textContent = ''
+      try {
+        await navigator.clipboard.writeText(text)
+        status.textContent = 'Copied'
+      } catch {
+        status.textContent = 'Select the commands and copy them manually.'
+      }
+    })
+  })
+})
