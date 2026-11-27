@@ -119,5 +119,24 @@ export default function Marketing({ privacy = false }: { privacy?: boolean }) {
   useEffect(() => {
     void import('./taste/system.js').then(() => import('./taste/motion/motion.js'))
   }, [])
+  useEffect(() => {
+    // The vendored kit opens the full-screen menu but leaves focus behind it. Move focus into the
+    // menu on open and keep Tab inside it until it closes (the kit already handles Escape).
+    const nav = document.querySelector<HTMLElement>('.marketing .nav')
+    const toggle = nav?.querySelector<HTMLButtonElement>('.nav__toggle')
+    if (!nav || !toggle) return
+    const isOpen = () => toggle.getAttribute('aria-expanded') === 'true'
+    const stops = () => [toggle, ...[...nav.querySelectorAll<HTMLElement>('a[href], button')].filter(el => el !== toggle && el.getClientRects().length > 0 && !el.classList.contains('skip-link'))]
+    const observer = new MutationObserver(() => { if (isOpen()) stops()[1]?.focus() })
+    observer.observe(toggle, { attributes: true, attributeFilter: ['aria-expanded'] })
+    const trap = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || !isOpen()) return
+      const list = stops(), index = list.indexOf(document.activeElement as HTMLElement)
+      event.preventDefault()
+      list[(index + (event.shiftKey ? -1 : 1) + list.length) % list.length]?.focus()
+    }
+    document.addEventListener('keydown', trap)
+    return () => { observer.disconnect(); document.removeEventListener('keydown', trap) }
+  }, [])
   return <div className="marketing"><Header privacy={privacy} />{privacy ? <Privacy /> : <Landing />}<Footer privacy={privacy} /></div>
 }
