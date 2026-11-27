@@ -44,9 +44,9 @@ try {
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
   assert.ok(await toggle.evaluate(el => el === document.activeElement))
   await page.keyboard.press('Enter')
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Workflow', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'How it works', exact: true }).click()
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
-  assert.equal(new URL(page.url()).hash, '#workflow')
+  assert.equal(new URL(page.url()).hash, '#how')
   checks += 5
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto(base)
@@ -84,7 +84,7 @@ try {
     const offlinePage = await noScript.newPage()
     await offlinePage.goto(base + path)
     assert.ok(await offlinePage.locator('h1').isVisible(), `${path} readable without JavaScript`)
-    if (path === '/') assert.ok(await offlinePage.getByText('Node.js 22.13+ and Chrome, Chromium, or Edge.', { exact: true }).isVisible(), 'setup requirements available without scripts')
+    if (path === '/') assert.ok(await offlinePage.getByText('Needs Node.js 22.13+, pnpm, and Chrome, Chromium, or Edge.', { exact: true }).isVisible(), 'setup requirements available without scripts')
     await offlinePage.close()
     checks++
   }

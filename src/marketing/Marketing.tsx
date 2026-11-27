@@ -1,7 +1,7 @@
 // Privacy copy is a factual template, not legal advice. Have a qualified lawyer
 // review it for the applicable jurisdictions before operating a hosted service.
-import { useEffect } from 'react'
-import { AudioLines } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AudioLines, Check, Copy } from 'lucide-react'
 import campaignOne from './assets/campaign-1.jpg'
 import campaignTwo from './assets/campaign-2.jpg'
 import campaignThree from './assets/campaign-3.jpg'
@@ -21,8 +21,9 @@ function Wordmark() {
 
 function Header({ privacy }: { privacy: boolean }) {
   return <header className="nav nav--centre"><div className="wrap nav__bar"><a className="skip-link" href="#main">Skip to content</a><Wordmark /><nav className="nav__links" id="site-navigation" aria-label="Main navigation">
+    <a className="nav__link" href={privacy ? '/#how' : '#how'}>How it works</a>
     <a className="nav__link" href={privacy ? '/#workspace' : '#workspace'}>Workspace</a>
-    <a className="nav__link" href={privacy ? '/#workflow' : '#workflow'}>Workflow</a>
+    <a className="nav__link" href={privacy ? '/#brand' : '#brand'}>Brand DNA</a>
     <a className="nav__link" href={privacy ? '/#open-source' : '#open-source'}>Open source</a>
     <a className="nav__link" href="/privacy">Privacy</a>
   </nav><div className="nav__actions"><a className="btn btn--primary" href="/app">Try Motif</a></div><button className="nav__toggle btn btn--secondary" type="button" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded="false"><span aria-hidden="true">Menu</span></button></div></header>
@@ -34,30 +35,69 @@ function Footer({ privacy = false }: { privacy?: boolean }) {
   return <footer className="closing footer--dark" id="start"><div className="wrap"><div className="close-type"><h2>Your models.<br />Your next campaign.</h2><p>One brief. Your brand. Your choice of models.</p><a className="btn btn--primary" href="/app">Try Motif</a></div><div className="footer-directory"><div className="footer-wordmark" aria-hidden="true">motif</div><div className="footer-legal"><Wordmark />{links}<span>© 2026 Motif contributors</span></div></div></div></footer>
 }
 
+const setupSteps = [
+  ['Install', 'pnpm install --frozen-lockfile'],
+  ['Start', 'pnpm start'],
+  ['Open', 'http://127.0.0.1:3333'],
+] as const
+
+const pipeline = [
+  ['Concept', 'One idea, composition and art direction for each draft.'],
+  ['Copy and layout', 'Words and an HTML/CSS layout built on your Brand DNA.'],
+  ['Artwork', 'Your image model paints it. Brand colors by name, no text in the art.'],
+  ['Check', 'Local Chrome renders the square and measures contrast, margins and overlaps.'],
+  ['Refine', 'A serious problem gets one more design pass. The higher score is kept.'],
+] as const
+
+function CopyCommands() {
+  // Rendered only after hydration, so the prerendered page never shows a button that cannot work.
+  const [ready, setReady] = useState(false)
+  const [copied, setCopied] = useState(false)
+  useEffect(() => setReady(Boolean(navigator.clipboard)), [])
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
+  if (!ready) return null
+  const copy = () => navigator.clipboard.writeText(setupSteps.slice(0, 2).map(([, command]) => command).join('\n')).then(() => setCopied(true), () => setCopied(false))
+  return <button className="copy-button" type="button" onClick={copy}>{copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}<span aria-live="polite">{copied ? 'Copied' : 'Copy commands'}</span></button>
+}
+
 function Landing() {
   return <main id="main">
     <section className="hero hero--centred" id="hero" aria-labelledby="hero-heading"><div className="wrap"><div className="hero-text">
-      <div className="hero__c"><h1 id="hero-heading">AI creatives for<br />your brand.</h1><p className="hero__lead">Turn briefs into 1080 × 1080 creatives with your own models.</p><div className="btn-row"><a className="btn btn--primary" href="/app">Try Motif</a><a className="btn btn--secondary" href={repository}>Read source</a></div></div>
+      <div className="hero__c"><h1 id="hero-heading">AI creatives for<br />your brand.</h1><p className="hero__lead">Turn briefs into 1080 × 1080 creatives with your own models.</p><div className="btn-row"><a className="btn btn--primary" href="/app">Try Motif</a><a className="btn btn--secondary" href={repository}>Read source</a></div><ul className="hero-facts" aria-label="Motif at a glance"><li>Free and MIT licensed</li><li>Runs on your computer</li><li>No account</li></ul></div>
       <div className="hero-art" data-visual="campaigns"><div className="campaign-grid">
         <a className="campaign-card m-zoom" href="/app" aria-label="Try Motif to create social posts"><img src={campaignOne} srcSet={`${campaignOne} 640w, ${campaignOneLarge} 1080w`} sizes={campaignSizes} alt="Motif campaign with orange poppy artwork and the words Give your ideas room" width="640" height="640" fetchPriority="high" /></a>
         <a className="campaign-card m-zoom" href="/app" aria-label="Try Motif to create ad creatives"><img src={campaignTwo} srcSet={`${campaignTwo} 640w, ${campaignTwoLarge} 1080w`} sizes={campaignSizes} alt="Motif campaign with cream typography and an orange poppy detail" width="640" height="640" /></a>
         <a className="campaign-card m-zoom" href="/app" aria-label="Try Motif to create email creatives"><img src={campaignThree} srcSet={`${campaignThree} 640w, ${campaignThreeLarge} 1080w`} sizes={campaignSizes} alt="Motif campaign in blue-gray with the words Your brand Your way" width="640" height="640" /></a>
       </div></div>
     </div></div></section>
+    <section className="section how-section" id="how" aria-labelledby="how-heading"><div className="wrap">
+      <div className="section-head"><h2 id="how-heading">From brief to finished square.</h2><p>Every draft runs the same five steps, on the text and image models you choose.</p></div>
+      <div className="how-grid">
+        <ol className="pipeline">{pipeline.map(([title, text], index) => <li key={title}><span className="pipeline-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
+        <div className="check-frame"><div className="check-visual" data-visual="check" role="img" aria-label="A Motif campaign marked with what the quality check measures: safe margins, text contrast and artwork"><img src={campaignTwo} srcSet={`${campaignTwo} 640w, ${campaignTwoLarge} 1080w`} sizes="(min-width: 1024px) 520px, 90vw" alt="" width="640" height="640" loading="lazy" decoding="async" /><span className="check-margin" aria-hidden="true" /><span className="check-tag check-tag--margin" aria-hidden="true">Safe margin</span><span className="check-tag check-tag--contrast" aria-hidden="true">Contrast</span><span className="check-tag check-tag--art" aria-hidden="true">Artwork</span></div></div>
+      </div>
+    </div></section>
     <section className="section workspace-section" id="workspace" aria-labelledby="workspace-heading"><div className="wrap">
       <div className="section-head"><h2 id="workspace-heading">Briefs, drafts, and exports.</h2><p>Keep your briefs, brand context, and finished creatives together. Review every draft before you send it.</p></div>
       <div className="app-frame fill" data-visual="workspace"><picture><source media="(max-width: 639px)" srcSet={workspacePhone} /><img src={workspaceImage} alt="The real Motif workspace showing original Motif brand campaigns, drafts, search, and review controls" width="1440" height="1000" loading="lazy" decoding="async" /></picture></div>
     </div></section>
-    <section className="section workflow-section" id="workflow" aria-labelledby="workflow-heading"><div className="wrap">
+    <section className="section workflow-section" id="brand" aria-labelledby="workflow-heading"><div className="wrap">
       <h2 id="workflow-heading">Brand DNA and revisions.</h2><div className="workflow-cards">
-        <article className="card card--open m-nolift"><h3>Your Brand DNA.</h3><p>Your voice, colors, and audience. Extract a public website, then review before saving.</p><div className="workflow-visual brand-context" data-visual="brand" role="img" aria-label="Motif brand context: direct, considered voice, independent creators, cream and forest palette"><div className="context-name"><AudioLines aria-hidden="true" /><span>motif</span></div><dl><div><dt>Voice</dt><dd>Direct, considered, practical.</dd></div><div><dt>Audience</dt><dd>Independent brands and creators.</dd></div><div><dt>Palette</dt><dd className="brand-colors"><span className="swatch swatch-cream">Cream</span><span className="swatch swatch-forest">Forest</span></dd></div></dl></div></article>
-        <article className="card card--open m-nolift"><h3>Creative revisions.</h3><p>Describe a change, keep or regenerate artwork, undo, then export PNG or HTML.</p><div className="workflow-visual revision-context" data-visual="revision"><div className="revision-instruction"><span>Revision instruction</span><p>Give the headline more space and keep the artwork.</p><span className="artwork-choice">Artwork: keep existing</span></div><img src={campaignOne} alt="The current Motif brand creative whose artwork is kept for the revision" width="640" height="640" loading="lazy" decoding="async" /></div></article>
+        <article className="card card--open m-nolift"><h3>Your Brand DNA.</h3><p>Your voice, colors, and audience. Analyze up to 20 pages of a public website, then review before saving.</p><div className="workflow-visual brand-context" data-visual="brand" role="img" aria-label="Motif brand context: direct, considered voice, independent brands and creators, creative studio and content calendar, cream and forest palette"><div className="context-name"><AudioLines aria-hidden="true" /><span>motif</span></div><dl><div><dt>Voice</dt><dd>Direct, considered, practical.</dd></div><div><dt>Audience</dt><dd>Independent brands and creators.</dd></div><div><dt>Products</dt><dd>Creative studio, content calendar.</dd></div><div><dt>Palette</dt><dd className="brand-colors"><span className="swatch swatch-cream">Cream</span><span className="swatch swatch-forest">Forest</span></dd></div></dl></div></article>
+        <article className="card card--open m-nolift"><h3>Creative revisions.</h3><p>Describe a change, keep or regenerate artwork, undo, then export PNG or HTML.</p><div className="workflow-visual revision-context" data-visual="revision"><div className="revision-instruction"><span>Revision instruction</span><p>Give the headline more space and keep the artwork.</p><ul className="revision-options" aria-label="Revision options"><li className="is-chosen">Keep artwork</li><li>Regenerate artwork</li><li>Undo</li><li>Export PNG</li></ul></div><img src={campaignOne} alt="The current Motif brand creative whose artwork is kept for the revision" width="640" height="640" loading="lazy" decoding="async" /></div></article>
       </div>
     </div></section>
     <section className="section source-section" id="open-source" aria-labelledby="source-heading"><div className="wrap">
       <div className="section-head"><h2 id="source-heading">Open source.<br />Locally yours.</h2><p>MIT licensed. Your workspace stays local. Connect providers when you need them.</p></div>
-      <div className="source-grid"><div className="source-code" data-visual="source"><div className="source-code-title"><span>Run Motif locally</span><a className="link" href={repository}>Read source</a></div><pre><code>{'pnpm install --frozen-lockfile\npnpm start'}</code></pre><a className="link" href={repository + '#run'}>Read the setup guide</a></div>
-      <dl className="setup-questions"><div><dt>What do I need?</dt><dd>Node.js 22.13+ and Chrome, Chromium, or Edge.</dd></div><div><dt>Are models included?</dt><dd>No. Motif needs no account. Provider costs and policies apply.</dd></div><div><dt>Does Motif publish automatically?</dt><dd>No. Connections require your explicit delivery action. Calendar entries stay local.</dd></div></dl></div>
+      <div className="source-grid"><div className="source-code" data-visual="source"><div className="source-code-title"><span>Run Motif locally</span><CopyCommands /></div>
+        <ol className="setup-steps">{setupSteps.map(([label, command]) => <li key={label}><span>{label}</span><code>{command}</code></li>)}</ol>
+        <div className="source-code-foot"><p>Needs Node.js 22.13+, pnpm, and Chrome, Chromium, or Edge.</p><a className="link" href={repository + '#run'}>Read the setup guide</a></div></div>
+      <div className="source-side"><dl className="works-with"><div><dt>Writing</dt><dd>Codex, Claude Code, OpenCode, Pi, OMP, or a local endpoint.</dd></div><div><dt>Artwork</dt><dd>Cloudflare, Unsloth Studio, or a local image endpoint.</dd></div><div><dt>Publishing, optional</dt><dd>Buffer, Zernio, Metricool.</dd></div></dl>
+        <ul className="source-facts"><li>No Motif account and no telemetry.</li><li>Models are not included. Provider costs and policies apply.</li><li>Nothing publishes until you send or schedule it.</li></ul></div></div>
     </div></section>
   </main>
 }
