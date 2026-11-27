@@ -12,7 +12,7 @@ const dnaLabel: Record<string, string> = { tagline: 'Tagline', positioning: 'Wha
 const isImage = (value: unknown): value is string => typeof value === 'string' && /^data:image\/(?:png|jpeg|webp);base64,/.test(value)
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return <section className="space-y-3"><h3 className="text-sm font-medium">{title}</h3>{children}</section>
+  return <section className="space-y-3"><h4 className="text-sm font-medium">{title}</h4>{children}</section>
 }
 
 /** The visual and verbal brand identity found on the website, at a glance. */
@@ -27,22 +27,22 @@ export function BrandDNASummary({ analysis, image, onUseImage }: { analysis: Ana
   const dna: Record<string, { value: string; quote: string }> = findings.brandDNA || {}
   const taglines: string[] = findings.taglines || []
   if (!logos.length && !palette.length && !images.length && !figures.length && !style && !Object.keys(dna).length) return null
-  return <div className="space-y-7 rounded-xl border p-5 sm:p-6">
+  return <div className="min-w-0 space-y-6 rounded-xl border p-4 wrap-anywhere sm:p-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="text-lg font-semibold tracking-tight">Found on your website</h2><p className="text-sm text-muted-foreground">Measured from {analysis.coverage?.analyzedPages || analysis.pages?.length || 0} pages{analysis.findings?.technical?.browserPages ? `, ${analysis.findings.technical.browserPages} loaded in a browser` : ''}. Check it over before you save.</p></div>
-      {isImage(visual.screenshot) && <img src={visual.screenshot} alt="Your homepage as Motif saw it" className="h-20 w-auto rounded-md border object-cover object-top"/>}
+      <div><h3 className="text-lg font-semibold tracking-tight">Found on your website</h3><p className="text-sm text-muted-foreground">Motif analyzed {analysis.coverage?.analyzedPages || analysis.pages?.length || 0} pages{analysis.findings?.technical?.browserPages ? `, including ${analysis.findings.technical.browserPages} opened in a browser` : ''}.</p></div>
+      {isImage(visual.screenshot) && <img src={visual.screenshot} alt="Your homepage as Motif saw it" className="h-20 max-w-full rounded-md border object-cover object-top"/>}
     </div>
 
     {logos.length > 0 && <Section title="Logos">
-      <div className="flex flex-wrap gap-3">{logos.map((logo, index) => <figure key={index} className="flex h-24 min-w-28 items-center justify-center rounded-lg border p-4" style={{ background: logo.backdrop || 'transparent' }}>
-        <img src={logo.dataUrl} alt={logo.alt || `Logo ${index + 1}`} className="max-h-14 max-w-48 object-contain"/>
+      <div className="flex flex-wrap gap-3">{logos.map((logo, index) => <figure key={index} className="flex h-24 w-36 max-w-full items-center justify-center rounded-lg border p-4" style={{ background: logo.backdrop || 'transparent' }}>
+        <img src={logo.dataUrl} alt={logo.alt || `Logo ${index + 1}`} className="max-h-14 max-w-full object-contain"/>
       </figure>)}</div>
     </Section>}
 
     {palette.length > 0 && <Section title="Colors in use">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{palette.map(item => <div key={item.color} className="flex items-center gap-3 rounded-lg border p-2.5">
         <span className="size-10 shrink-0 rounded-md border" style={{ background: item.color }}/>
-        <div className="min-w-0 text-sm"><p className="font-medium">{roleLabel[item.role] || item.role} <span className="font-mono text-xs text-muted-foreground">{item.color}</span></p><p className="truncate text-xs text-muted-foreground">{item.usage.length ? item.usage.join(', ') : 'small details'}</p></div>
+        <div className="min-w-0 text-sm"><p className="font-medium">{roleLabel[item.role] || item.role} <span className="block font-mono text-xs text-muted-foreground">{item.color}</span></p><p className="text-xs text-muted-foreground">{item.usage.join(', ')}</p></div>
       </div>)}</div>
     </Section>}
 
@@ -79,7 +79,7 @@ export function BrandDNASummary({ analysis, image, onUseImage }: { analysis: Ana
 
     {figures.length > 0 && <Section title="Key figures">
       <ul className="grid gap-2 text-sm sm:grid-cols-2">{figures.slice(0, 12).map((item, index) => <li key={index} className="rounded-lg border p-3"><p className="text-base font-semibold">{item.figure}</p><p className="text-xs text-muted-foreground">{item.context}</p></li>)}</ul>
-      <p className="text-xs text-muted-foreground">Quoted from your pages. Motif only uses figures in copy when they appear here.</p>
+      <p className="text-xs text-muted-foreground">Figures and context quoted from your pages.</p>
     </Section>}
 
     {style && <Section title="How you write">
