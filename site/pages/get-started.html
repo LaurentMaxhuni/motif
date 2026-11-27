@@ -1,14 +1,14 @@
-<!--page {"title": "Get started · Motif", "description": "Install Motif, start your local studio, set up your first brand and connect a text and image model.", "nav": "start"}-->
+<!--page {"title": "Install Motif | Get started", "description": "Install the free Motif studio with Node.js and pnpm, open it on your computer, and set up your first brand and AI providers.", "nav": "start"}-->
 <section class="page-hero">
   <div class="wrap">
-    <p class="eyebrow">Get started</p>
-    <h1 class="h1">Your studio, <em>running in minutes.</em></h1>
-    <p class="lede">Motif runs as a local web app. Install it once, start it whenever you want to work, and open it in your browser at <code>127.0.0.1</code>.</p>
+    <h1>Install <em>Motif.</em></h1>
+    <p class="lede">Run the free studio on your computer. Set up your first brand, then choose offline templates or connect your own AI providers.</p>
+    <a class="link-arrow" href="#install">Jump to install commands <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>
   </div>
 </section>
 
 <div class="wrap docs">
-  <aside class="toc" aria-label="On this page">
+  <nav class="toc" aria-label="On this page">
     <p>On this page</p>
     <a href="#requirements">Requirements</a>
     <a href="#install">Install &amp; run</a>
@@ -17,59 +17,54 @@
     <a href="#first-campaign">Your first campaign</a>
     <a href="#updating">Updating</a>
     <a href="#troubleshooting">Troubleshooting</a>
-  </aside>
+  </nav>
 
   <article class="prose">
     <h2 id="requirements">Requirements</h2>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>You need</th><th>Why</th></tr></thead>
-        <tbody>
-          <tr><td><b>Node.js 22.13+</b></td><td>Runs the local server, which uses Node's built-in SQLite and TypeScript support.</td></tr>
-          <tr><td><b>pnpm</b></td><td>Installs dependencies from the lockfile.</td></tr>
-          <tr><td><b>Chrome, Chromium or Edge</b></td><td>Renders finished creatives in an isolated local browser. Detected automatically on Windows, macOS and common Linux paths.</td></tr>
-          <tr><td><b>A text and image model</b> <span class="muted">(optional)</span></td><td>Needed for AI generation. Offline templates work without one.</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>You need an internet connection to install dependencies. After that, Motif works offline with templates and any local models you run.</p>
+    <ul class="requirements">
+      <li><strong><a href="https://nodejs.org/en/download">Node.js 22.13+</a></strong> to run the local server.</li>
+      <li><strong><a href="https://pnpm.io/installation">pnpm</a></strong> to install dependencies. Check with <code>pnpm --version</code>.</li>
+      <li><strong>Chrome, Chromium or Edge</strong> to render creatives.</li>
+      <li><strong>Git</strong> to clone the repository, or use the ZIP download in step 1.</li>
+    </ul>
+    <p>Use an internet connection for installation. You can use templates offline after setup. AI generation requires both a text and an image provider.</p>
 
     <h2 id="install">Install &amp; run</h2>
-    <ol class="numbered">
+    <ol class="numbered" role="list">
       <li><div>
         <h3>Get the code</h3>
-        <p>Clone the repository, or download it and unzip it somewhere you'll keep it.</p>
+        <p>In a terminal, clone the repository and enter its folder. You can also <a href="https://github.com/LaurentMaxhuni/motif">download the ZIP on GitHub</a> using <b>Code → Download ZIP</b>, then open a terminal in the extracted folder.</p>
         <div class="terminal">
-          <div class="terminal-bar"><span>terminal</span><button class="copy-btn" type="button" data-copy="cmd-clone"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
-<pre id="cmd-clone"><span class="p">$ </span><span data-cmd>git clone https://github.com/LaurentMaxhuni/motif.git</span>
-<span class="p">$ </span><span data-cmd>cd motif</span></pre>
+          <div class="terminal-bar"><span>terminal</span><button class="copy-btn" type="button" data-copy="cmd-clone" hidden><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+<pre id="cmd-clone" data-label="clone commands"><code>git clone https://github.com/LaurentMaxhuni/motif.git
+cd motif</code></pre>
         </div>
       </div></li>
       <li><div>
         <h3>Install dependencies</h3>
         <div class="terminal">
-          <div class="terminal-bar"><span>~/motif</span><button class="copy-btn" type="button" data-copy="cmd-install"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
-<pre id="cmd-install"><span class="p">$ </span><span data-cmd>pnpm install --frozen-lockfile</span></pre>
+          <div class="terminal-bar"><span>~/motif</span><button class="copy-btn" type="button" data-copy="cmd-install" hidden><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+<pre id="cmd-install" data-label="dependency install command"><code>pnpm install --frozen-lockfile</code></pre>
         </div>
       </div></li>
       <li><div>
         <h3>Start Motif</h3>
         <p><code>pnpm start</code> type-checks and builds the interface, then starts the local server. On Windows you can double-click <code>start-motif.cmd</code> instead.</p>
         <div class="terminal">
-          <div class="terminal-bar"><span>~/motif</span><button class="copy-btn" type="button" data-copy="cmd-start"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
-<pre id="cmd-start"><span class="p">$ </span><span data-cmd>pnpm start</span></pre>
+          <div class="terminal-bar"><span>~/motif</span><button class="copy-btn" type="button" data-copy="cmd-start" hidden><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+<pre id="cmd-start" data-label="start command"><code>pnpm start</code></pre>
         </div>
       </div></li>
       <li><div>
         <h3>Open your studio</h3>
-        <p>Go to <a href="http://127.0.0.1:3333/app">http://127.0.0.1:3333/app</a>. Keep the terminal open while you work, and press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop.</p>
+        <p>Once the server is running, open <a href="http://127.0.0.1:3333/app">http://127.0.0.1:3333/app</a> in your browser. Keep the terminal open while you work. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal to stop Motif.</p>
       </div></li>
     </ol>
 
     <h2 id="first-run">Your first brand</h2>
     <p>A fresh install opens on guided setup. You can start in one of two ways:</p>
     <ul>
-      <li><b>Analyze your website.</b> Enter your site's address and choose how many pages to read. Motif drafts your Brand DNA with sources for every finding.</li>
+      <li><b>Analyze your website.</b> Enter your site’s address and choose how many pages to read. Review the proposed Brand DNA and its source report before applying it.</li>
       <li><b>Enter it yourself.</b> Write your brand's name, products, audience, voice and colours by hand.</li>
     </ul>
     <p>Either way, you review the details before anything is saved. To add another business later, use <b>Add brand</b>.</p>
@@ -79,7 +74,7 @@
     <p>Open <b>Settings → AI providers</b>. Motif doesn't start a model or download weights, so start your model server first.</p>
     <h3>Local text server</h3>
     <p>Enter the base URL and the exact model ID you have installed, then save. <b>Detect text models</b> can list the models your server offers.</p>
-    <div class="table-wrap">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Local model server addresses">
       <table>
         <thead><tr><th>Server</th><th>Base URL</th></tr></thead>
         <tbody>
@@ -110,16 +105,16 @@
     <h3>Port 3333 is already in use</h3>
     <p>Choose another port before starting. In PowerShell:</p>
     <div class="terminal">
-      <div class="terminal-bar"><span>PowerShell</span><button class="copy-btn" type="button" data-copy="cmd-port"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
-<pre id="cmd-port"><span class="p">&gt; </span><span data-cmd>$env:PORT=3334; pnpm start</span></pre>
+      <div class="terminal-bar"><span>PowerShell</span><button class="copy-btn" type="button" data-copy="cmd-port" hidden><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button></div>
+<pre id="cmd-port" data-label="PowerShell port command"><code>$env:PORT=3334; pnpm start</code></pre>
     </div>
-    <p>On macOS or Linux, use <code>PORT=3334 pnpm start</code>.</p>
+    <p>On macOS or Linux, use <code>PORT=3334 pnpm start</code>. Then open <a href="http://127.0.0.1:3334/app">http://127.0.0.1:3334/app</a>.</p>
     <h3>Creatives won't render</h3>
     <p>Motif needs Chrome, Chromium or Edge. If yours is installed somewhere unusual, set <code>CHROME_PATH</code> to the browser's executable before starting.</p>
     <h3>A model returns an error</h3>
     <p>Motif shows the error rather than quietly using a template. Check that the model server is running, the model ID matches exactly, and that the model can return JSON. For CLIs, run <b>Test selected CLI</b> to check the sign-in.</p>
     <h3>“Dependencies missing” from the Windows launcher</h3>
     <p>Run <code>pnpm install --frozen-lockfile</code> in the Motif folder once, then double-click <code>start-motif.cmd</code> again.</p>
-    <p style="margin-top:1rem"><a class="link-arrow" href="faq.html">More questions in the FAQ <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
+    <p><a class="link-arrow" href="faq.html">More questions in the FAQ <svg aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
   </article>
 </div>
