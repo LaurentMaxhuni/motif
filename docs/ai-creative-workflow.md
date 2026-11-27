@@ -20,9 +20,30 @@ HTML/CSS + image generation runs as an agency-style pipeline (`lib/creative/work
 
 The concept and quality check are stored as `review` on the creation and shown in the editor. AI revisions run the same render → audit → refine steps; saving a manually edited design refreshes the score.
 
+### Agents
+
+Each workflow stage is a named agent with a full system prompt in `lib/creative/agents.ts`: strategist (brief), creative director (concept), senior copywriter (copy), senior art director and designer (layout), design lead (critique) and senior art director for revisions (revision). A prompt defines the agent's identity, responsibilities, working order and quality bar rather than a one-line role. `skillPrompt(stage, { kind, channel })` combines that prompt with the specialist skills for the stage and context, then closes with a precedence block: the output contract that follows is the only valid response, and skills never override it.
+
 ### Skills
 
-Craft knowledge lives in small, provider-independent modules under `lib/creative/skills/`: creative direction, advertising and copywriting, graphic design and composition, typography, brand consistency, art direction for image generation, and visual critique. Each declares the workflow stages it serves (`concept`, `copy`, `layout`, `artwork`, `critique`, `revision`) and optionally the content kinds it applies to; `skillPrompt(stage, { kind, channel })` composes the relevant ones under a stage role. Output contracts stay with the calling code and always win over skills. To add a skill, create a module exporting a `Skill` and add it to the registry in `skills/index.ts`.
+Craft knowledge lives in small, provider-independent modules under `lib/creative/skills/`. The current library covers:
+
+- creative direction
+- advertising and copywriting
+- graphic design and composition
+- layout, grid and negative space
+- typography
+- color and light
+- brand consistency
+- image direction and prompt writing
+- channel formats
+- legibility and accessibility
+- human voice (no AI tells)
+- visual critique
+
+Each skill declares the workflow stages it serves (`brief`, `concept`, `copy`, `layout`, `critique`, `revision`) and optionally the content kinds it applies to. Visual craft applies to visual kinds and to every stage that edits a rendered square, so an Email design still gets layout and typography while Email copy does not. `skillPrompt` composes the stage agent prompt and the applicable skills in registry order: broad direction first, craft details next, quality control last. Output contracts stay with the calling code and always win over both agents and skills.
+
+To add an agent, add its full prompt to `agents.ts`; the `Record<SkillStage, Agent>` type makes a missing stage a compile error. To add a skill, create a module exporting a `Skill` and add it to the registry in `skills/index.ts`. Keep skills focused on craft standards and leave output formats to the stage contracts. Each rule has one owner: layout sets margins and text-zone protection, typography sets type sizes, accessibility sets minimums, and channel formats owns channel behavior. The layout prompt is the longest at roughly 17,000 characters because it combines composition, typography, color, accessibility, channel and image-direction guidance; models with small context windows may need a larger context setting.
 
 Every step uses the configured text provider (local endpoint or CLI) and image provider, so no stage depends on a specific model. Fixture tests verify the contracts and the audit against rendered pixels; real model quality still depends on the models you run.
 

@@ -40,6 +40,7 @@ SQLite uses the existing `data/motif.sqlite` document format with WAL journaling
 - Offline design templates, clearly distinguished from local AI generation.
 - Configurable loopback text/image endpoints plus Codex, Claude Code, OpenCode, Pi and OMP CLI text providers, installation checks, and brand-aware chat.
 - **HTML/CSS + image mode:** selected text AI provider designs a fresh composition and artwork prompt; selected image provider generates the artwork; an isolated local Chrome renderer combines them into a 1080 × 1080 creative.
+- Agency-style pipeline with six stage-specific designer agents and twelve specialist craft skills, from strategy and art direction to accessibility and visual critique.
 - AI creative review: request changes in plain language, optionally regenerate artwork, undo the last revision, save, and export PNG or full-copy Markdown. Existing template creations remain readable and exportable.
 - Draft, Approved, Scheduled, and Ready states, local content calendar, and five-day draft planning.
 - Workspace activity, CSV export, JSON backup, and additive backup import.
