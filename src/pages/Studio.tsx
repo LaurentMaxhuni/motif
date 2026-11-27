@@ -35,6 +35,8 @@ export default function Studio(){
   const [brief,setBrief]=useState(''),[kind,setKind]=useState<typeof kinds[number]>('Social post'),[count,setCount]=useState('1'),[pending,setPending]=useState(false),[error,setError]=useState(''),[query,setQuery]=useState(''),[filter,setFilter]=useState('All content'),[plan,setPlan]=useState(false),[planBrief,setPlanBrief]=useState(''),[planKind,setPlanKind]=useState('Social post'),[planMode,setPlanMode]=useState('hybrid')
   const { job } = generation
   const submittedJob = useRef<string | undefined>(undefined)
+  // The brief text that started the tracked job; only that text is cleared when it completes.
+  const submittedBrief = useRef<string | undefined>(undefined)
   const actionPending = useRef(false)
   const planTrigger = useRef<HTMLButtonElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
@@ -43,17 +45,28 @@ export default function Studio(){
   const planSetup = missingCreativeProviders(data, planMode)
   const openSettings = () => navigate('settings')
 
+  // Open the planner on a mode that can run now, so a workspace without AI lands on templates.
+  const openPlanner = () => {
+    setError('')
+    setPlanMode(current => missingCreativeProviders(data, current)
+      ? (['hybrid', 'ai', 'template'].find(mode => !missingCreativeProviders(data, mode)) ?? current)
+      : current)
+    setPlan(true)
+  }
+
   useEffect(() => {
-    if (weekPlanRequested) { setError(''); setPlan(true); clearWeekPlan() }
+    if (weekPlanRequested) { openPlanner(); clearWeekPlan() }
   }, [weekPlanRequested, clearWeekPlan])
 
   useEffect(() => {
     if (job?.status !== 'completed' || job.id !== submittedJob.current) return
     submittedJob.current = undefined
+    const finishedBrief = submittedBrief.current
+    submittedBrief.current = undefined
     setFilter('All content')
     setQuery('')
     if (job.weekly && plan) { setPlan(false); navigate('calendar') }
-    if (!job.weekly) setBrief('')
+    if (!job.weekly && finishedBrief !== undefined) setBrief(current => current === finishedBrief ? '' : current)
   }, [job, navigate, plan])
 
   async function run(action: () => Promise<typeof job>) {
@@ -82,7 +95,7 @@ export default function Studio(){
       mode: weekly ? planMode : 'hybrid',
       scheduledDates,
     }))
-    if (started) submittedJob.current = started.id
+    if (started) { submittedJob.current = started.id; submittedBrief.current = weekly ? undefined : brief }
   }
 
   const progress = job && <GenerationStatus
@@ -92,7 +105,8 @@ export default function Studio(){
     cancel={() => void run(() => generation.cancel(job.id))}
     retry={() => void run(async () => {
       const started = await generation.retry(job.id)
-      if (started) submittedJob.current = started.id
+      // A retry re-runs an older request, so it never clears whatever brief is typed now.
+      if (started) { submittedJob.current = started.id; submittedBrief.current = undefined }
       return started
     })}
     review={() => navigate(job.weekly ? 'calendar' : 'workspace')}
@@ -110,7 +124,7 @@ export default function Studio(){
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">New creative</h1>
         <p className="mt-2 text-muted-foreground [overflow-wrap:anywhere]">Create a draft for {brand?.name || 'your brand'}.</p>
       </div>
-      <Button ref={planTrigger} variant="outline" onClick={() => { setError(''); setPlan(true) }} disabled={busy}><CalendarDays/>Plan my week</Button>
+      <Button ref={planTrigger} variant="outline" onClick={openPlanner} disabled={busy}><CalendarDays/>Plan my week</Button>
     </header>
 
     <Card className="max-w-4xl py-0 shadow-none">

@@ -16,6 +16,19 @@ function Elapsed({ since, observed }: { since: number; observed: boolean }) {
   </span>
 }
 
+// Drafts are saved only when the whole batch finishes, so cancelling discards prepared ones.
+// Ask first when there is something to lose.
+function CancelGeneration({ prepared, pending, cancel }: { prepared: number; pending: boolean; cancel: () => void }) {
+  const [confirming, setConfirming] = useState(false)
+  if (!confirming || prepared === 0) return <Button type="button" variant="outline" size="sm" disabled={pending}
+    onClick={() => prepared ? setConfirming(true) : cancel()}>Cancel generation</Button>
+  return <div role="group" aria-label="Confirm cancellation" className="flex flex-wrap items-center gap-2">
+    <span className="text-sm">Discard {prepared} prepared {prepared === 1 ? 'draft' : 'drafts'}?</span>
+    <Button type="button" variant="outline" size="sm" autoFocus onClick={() => setConfirming(false)}>Keep going</Button>
+    <Button type="button" variant="destructive" size="sm" disabled={pending} onClick={cancel}>Stop and discard</Button>
+  </div>
+}
+
 export function GenerationStatus({ job, timing, pending, cancel, retry, review }: {
   job: GenerationJob
   timing?: { since: number; observed: boolean }
@@ -42,7 +55,7 @@ export function GenerationStatus({ job, timing, pending, cancel, retry, review }
       <Progress aria-label="Drafts prepared" aria-valuetext={`${job.completed} of ${job.count} drafts prepared`} value={job.completed / job.count * 100}/>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-muted-foreground">{job.completed} of {job.count} drafts prepared</span>
-        <Button type="button" variant="outline" size="sm" disabled={pending} onClick={cancel}>Cancel generation</Button>
+        <CancelGeneration key={job.id} prepared={job.completed} pending={pending} cancel={cancel}/>
       </div>
     </div>
   </section>
