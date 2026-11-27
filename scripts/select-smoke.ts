@@ -42,6 +42,9 @@ try{
         await selectChoice(page,page.getByLabel('Channel',{exact:true}),'LinkedIn')
         await page.getByLabel('Status',{exact:true}).click();await page.getByRole('listbox').waitFor();await page.screenshot({animations:'disabled',path:`output/playwright/soft-editor-select-${width}.png`});assert.equal(await page.getByRole('dialog').evaluate(el=>el.scrollTop),0,'Dialog header must stay visible when opening a custom menu');await page.keyboard.press('Escape')
         await page.getByRole('button',{name:'Close',exact:true}).click()
+        // The channel change is unsaved, so closing asks before discarding it.
+        await page.getByRole('alertdialog',{name:'Discard unsaved changes?',exact:true}).waitFor();await page.getByRole('button',{name:'Discard changes',exact:true}).click()
+        await page.getByRole('dialog').waitFor({state:'hidden'})
       }
       if(name==='Calendar')await selectChoice(page,page.getByRole('combobox',{name:'Calendar status',exact:true}),'Approved')
       if(name==='Brand DNA'){

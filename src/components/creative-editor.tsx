@@ -38,7 +38,7 @@ function CreativeReviewPanel({review}:{review:CreativeReview}){
 
 function EditorSession({item,onClose,onRestoreFocus}:EditorProps){
   const {brand,data,refresh}=useWorkspace()
-  const [draft,setDraft]=useState<Content>(item),[previous,setPrevious]=useState<Content|null>(null),[instruction,setInstruction]=useState(''),[regenerate,setRegenerate]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState(''),[status,setStatus]=useState(''),[confirm,setConfirm]=useState<'delete'|'duplicate'|null>(null)
+  const [draft,setDraft]=useState<Content>(item),[previous,setPrevious]=useState<Content|null>(null),[instruction,setInstruction]=useState(''),[regenerate,setRegenerate]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState(''),[status,setStatus]=useState(''),[confirm,setConfirm]=useState<'delete'|'duplicate'|'discard'|null>(null)
   const [saved,setSaved]=useState(item)
   const revisionSetup = missingCreativeProviders(data, regenerate || !draft.image ? 'hybrid' : 'ai')
   const live=useRef(true),locked=useRef(false)
@@ -47,6 +47,11 @@ function EditorSession({item,onClose,onRestoreFocus}:EditorProps){
   const [restoreVersion, setRestoreVersion] = useState<number | null>(null)
   useEffect(()=>{live.current=true;return()=>{live.current=false}},[])
   function close(){live.current=false;onClose()}
+  // Escape, an outside click and the close button all ask before unsaved edits are dropped.
+  function requestClose(){if(draft!==saved)openConfirm('discard');else close()}
+  // The confirmations have no trigger element, so remember what to return focus to.
+  const confirmReturn=useRef<HTMLElement|null>(null)
+  function openConfirm(kind:'delete'|'duplicate'|'discard'){confirmReturn.current=document.activeElement instanceof HTMLElement?document.activeElement:null;setConfirm(kind)}
   function update<K extends keyof Content>(key:K,value:Content[K]){setDraft(current=>({...current,[key]:value}))}
   async function run(label:string,operation:()=>Promise<void>){if(locked.current)return;locked.current=true;setBusy(label);setError('');try{await operation()}catch(e){if(live.current)setError(creativeError(e,'Motif couldn’t complete this action. Try again.'))}finally{locked.current=false;if(live.current)setBusy('')}}
   function revise(e:FormEvent){e.preventDefault();if(!instruction.trim()||revisionSetup)return;void run('Revising',async()=>{const result=await api<{item:Content}>('revise','POST',{...draft,instruction:instruction.trim(),regenerateArtwork:regenerate});if(!live.current)return;setPrevious(draft);setDraft(result.item);setInstruction('');setRegenerate(false);setStatus('Revision ready to review.')})}
@@ -93,7 +98,7 @@ function EditorSession({item,onClose,onRestoreFocus}:EditorProps){
     try{const image=new Image();await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new Error('Could not render creative. Download SVG instead.'));image.src=url});if(!live.current)return;const canvas=document.createElement('canvas');canvas.width=canvas.height=1080;const context=canvas.getContext('2d');if(!context)throw new Error('PNG export unavailable. Download SVG instead.');context.drawImage(image,0,0,1080,1080);const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw new Error('PNG export failed.');if(live.current)download(name+'.png',blob,'image/png')}finally{URL.revokeObjectURL(url)}
   })}
   function confirmAction(){void run(confirm==='delete'?'Deleting':'Duplicating',async()=>{if(confirm==='delete')await api('contents/'+draft.id,'DELETE',{version:draft.version});else await api('contents','POST',{...draft,title:draft.title+' (copy)',status:'Draft',scheduledAt:''});await refresh();if(!live.current)return;toast.success(confirm==='delete'?'Creation deleted.':'Copy added to workspace.');close()})}
-  return <Dialog open onOpenChange={open => { if (!open) close() }}>
+  return <Dialog open onOpenChange={open => { if (!open) requestClose() }}>
     <DialogContent className="flex max-h-[94dvh] flex-col gap-0 overflow-clip p-0 sm:max-w-6xl"
       onOpenAutoFocus={event => { event.preventDefault(); dialogTitle.current?.focus() }}
       onCloseAutoFocus={event => { event.preventDefault(); onRestoreFocus() }}
@@ -103,7 +108,7 @@ function EditorSession({item,onClose,onRestoreFocus}:EditorProps){
           <DialogTitle ref={dialogTitle} tabIndex={-1} className="outline-none">Review creation</DialogTitle>
           <CreationStatusBadge status={draft.status}/>
         </div>
-        <DialogDescription>{draft.title} · {draft.kind}</DialogDescription>
+        <DialogDescription className="wrap-anywhere">{draft.title} · {draft.kind}</DialogDescription>
       </DialogHeader>
 
       <div className="grid min-h-0 min-w-0 overflow-y-auto overscroll-contain lg:grid-cols-[1.05fr_1fr]">
@@ -159,8 +164,8 @@ function EditorSession({item,onClose,onRestoreFocus}:EditorProps){
             <Button type="button" variant="outline" size="sm" disabled={!!busy} aria-expanded={historyOpen} aria-controls={historyOpen ? 'creative-version-history' : undefined} onClick={() => setHistoryOpen(open => !open)}>
               <History/>Version history
             </Button>
-            <Button type="button" variant="outline" size="sm" disabled={!!busy} onClick={() => setConfirm('duplicate')}><Copy/>Duplicate</Button>
-            <Button type="button" variant="ghost" size="icon-sm" disabled={!!busy} aria-label="Delete creation" onClick={() => setConfirm('delete')}><Trash2 className="text-destructive"/></Button>
+            <Button type="button" variant="outline" size="sm" disabled={!!busy} onClick={() => openConfirm('duplicate')}><Copy/>Duplicate</Button>
+            <Button type="button" variant="ghost" size="icon-sm" disabled={!!busy} aria-label="Delete creation" onClick={() => openConfirm('delete')}><Trash2 className="text-destructive"/></Button>
           </div>
           {historyOpen && <CreativeHistory key={draft.version} id={draft.id} currentVersion={draft.version} brand={brand} disabled={!!busy} onRestore={setRestoreVersion}/>}
 
@@ -215,15 +220,15 @@ function EditorSession({item,onClose,onRestoreFocus}:EditorProps){
       </div>
 
       <AlertDialog open={confirm!==null} onOpenChange={open => { if (!open && !busy) setConfirm(null) }}>
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={event => { const target = confirmReturn.current; if (target?.isConnected) { event.preventDefault(); target.focus() } }}>
           <AlertDialogHeader>
-            <AlertDialogTitle>{confirm==='delete' ? 'Delete this creation?' : 'Duplicate this creation?'}</AlertDialogTitle>
-            <AlertDialogDescription>{confirm==='delete' ? 'This removes the saved creation from your workspace.' : 'Add a copy of this preview to your workspace as an unscheduled draft.'}</AlertDialogDescription>
+            <AlertDialogTitle>{confirm==='delete' ? 'Delete this creation?' : confirm==='discard' ? 'Discard unsaved changes?' : 'Duplicate this creation?'}</AlertDialogTitle>
+            <AlertDialogDescription>{confirm==='delete' ? 'This removes the saved creation from your workspace.' : confirm==='discard' ? 'Your edits to this creation haven’t been saved. Closing now loses them.' : 'Add a copy of this preview to your workspace as an unscheduled draft.'}</AlertDialogDescription>
           </AlertDialogHeader>
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={!!busy}>Cancel</AlertDialogCancel>
-            <Button variant={confirm==='delete' ? 'destructive' : 'default'} onClick={confirmAction} disabled={!!busy}>{busy && <Loader2 className="motion-safe:animate-spin"/>}{confirm==='delete' ? 'Delete creation' : 'Create copy'}</Button>
+            <AlertDialogCancel disabled={!!busy}>{confirm==='discard' ? 'Keep editing' : 'Cancel'}</AlertDialogCancel>
+            {confirm==='discard' ? <Button variant="destructive" onClick={close}>Discard changes</Button> : <Button variant={confirm==='delete' ? 'destructive' : 'default'} onClick={confirmAction} disabled={!!busy}>{busy && <Loader2 className="motion-safe:animate-spin"/>}{confirm==='delete' ? 'Delete creation' : 'Create copy'}</Button>}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
