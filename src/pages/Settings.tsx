@@ -10,6 +10,7 @@ import { FieldSelect, FieldSelectItem } from '@/components/field-select'
 import { TextProviderFields, ProviderStatus, providerError, type ProviderCheck } from '@/components/text-provider-fields'
 import { ImageProviderFields } from '@/components/image-provider-fields'
 import { api, download } from '@/lib/api'
+import { setLeaveGuard } from '@/lib/leave-guard'
 import type { Settings as ProviderSettings } from '@/lib/types'
 import { useWorkspace } from '@/lib/workspace'
 
@@ -39,6 +40,12 @@ export default function Settings() {
     }
     serverSettings.current = data.settings
   }, [data.settings])
+
+  // Ask before in-app navigation drops unsaved provider settings; a save in flight finishes on its own.
+  const dirty = !sameSettings(settings, data.settings)
+  useEffect(() => {
+    if (dirty && !busy) return setLeaveGuard(() => 'Leave Settings without saving your AI provider changes?')
+  }, [dirty, busy])
 
   useEffect(() => {
     alive.current = true

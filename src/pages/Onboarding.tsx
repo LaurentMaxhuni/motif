@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import { creativeError } from '@/lib/generation'
 
 const steps = ['Business', 'Brand DNA', 'Studio'] as const
 type Step = typeof steps[number]
@@ -100,8 +101,9 @@ export default function Onboarding() {
         selectBrand(saved.id)
         goTo('Studio')
       }
-    } catch {
-      if (alive.current) setError(saved ? 'Your brand was saved. Continue to refresh the workspace.' : 'Couldn’t save Brand DNA. Check the details and try again.')
+    } catch (cause) {
+      // Keep the server's reason (for example, the brand changed in another window and must be reloaded).
+      if (alive.current) setError(saved ? 'Your brand was saved. Continue to refresh the workspace.' : creativeError(cause, 'Couldn’t save Brand DNA. Check the details and try again.'))
     } finally {
       if (alive.current) setBusy(false)
     }

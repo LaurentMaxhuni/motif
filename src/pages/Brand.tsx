@@ -4,6 +4,7 @@ import { textModelLabel, type Brand as BrandData } from '@/lib/types'
 import { useWorkspace } from '@/lib/workspace'
 import { api } from '@/lib/api'
 import { setLeaveGuard } from '@/lib/leave-guard'
+import { toast } from 'sonner'
 import { BrandFields } from '@/components/brand-fields'
 import { ResearchForm, ResearchReport, useResearch } from '@/components/research'
 import { Button } from '@/components/ui/button'
@@ -76,6 +77,8 @@ function BrandEditor({ brand, model, refresh }: { brand: BrandData; model: strin
       await refresh()
     } catch (cause) {
       if (alive.current) setError(saved ? 'Brand DNA was saved. Reload the workspace to see the latest version.' : (cause as Error).message)
+      // The editor is gone if the person navigated away mid-save; say so rather than drop the edits silently.
+      else if (!saved) toast.error('Your Brand DNA changes weren’t saved.', { description: `${(cause as Error).message} Open Brand DNA to make them again.`, duration: 15000 })
     } finally {
       if (alive.current) setSaving(false)
     }
