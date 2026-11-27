@@ -8,11 +8,12 @@ export type SkillStage =
   | 'concept'   // creative direction: choosing what to say and how it should look
   | 'copy'      // writing headlines, body and CTAs
   | 'layout'    // building the HTML/CSS composition and its artwork brief
-  | 'artwork'   // writing prompts for image models
   | 'critique'  // fixing measured visual problems in a rendered design
   | 'revision'; // applying a person's change request to a finished design
 
 export interface SkillContext {
+  /** Set by `skillsFor` and `skillPrompt`, so a skill can behave differently in critique or revision. */
+  stage?: SkillStage;
   kind?: string;
   channel?: string;
 }
@@ -27,3 +28,13 @@ export interface Skill {
 }
 
 export const visualKinds = new Set(['Social post', 'Ad creative']);
+
+const designStages = new Set<SkillStage>(['layout', 'critique', 'revision']);
+
+/**
+ * Visual craft applies to visual content kinds and to every stage that edits a
+ * rendered square. Email or blog copy stays verbal, but a hybrid Email design
+ * still gets the visual rules it needs.
+ */
+export const visualContext = ({ stage, kind }: SkillContext) =>
+  !kind || visualKinds.has(kind) || (stage ? designStages.has(stage) : false);
