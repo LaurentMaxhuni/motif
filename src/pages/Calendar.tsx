@@ -22,7 +22,7 @@ export default function Calendar() {
   const components = useMemo(() => ({
     DayButton: function ScheduledDay(props: React.ComponentProps<typeof DayButton>) {
       const count = dated.filter(item => isSameDay(new Date(item.scheduledAt), props.day.date)).length
-      return <CalendarDayButton {...props} className="h-10 sm:h-12"
+      return <CalendarDayButton {...props} className="h-10 w-full min-w-0 aspect-auto sm:h-12"
         aria-label={count ? `${props['aria-label']}, ${count} ${count === 1 ? 'creation' : 'creations'}` : props['aria-label']}>
         <span>{props.day.date.getDate()}</span>
         {count > 0 && <span aria-hidden="true" className="flex items-center gap-1 text-[10px]">

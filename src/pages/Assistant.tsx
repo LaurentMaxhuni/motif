@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { useWorkspace } from '@/lib/workspace'
 import { api } from '@/lib/api'
 import { textModelLabel } from '@/lib/types'
+import { creativeError } from '@/lib/generation'
 
 type Message = { role: 'user' | 'assistant'; content: string }
 const suggestions = ['Suggest 5 content ideas for my brand', 'Help me plan a product launch', 'Review my brand positioning']
@@ -33,8 +34,9 @@ export default function Assistant() {
       if (!alive.current) return
       setMessages([...next, { role: 'assistant' as const, content: answer }].slice(-20))
       setPrompt('')
-    } catch {
-      if (alive.current) setError('The writing app didn’t reply. Check its connection in Settings and try sending again.')
+    } catch (cause) {
+      // Keep short, readable reasons from the server; fall back for raw or technical errors.
+      if (alive.current) setError(creativeError(cause, 'The writing app didn’t reply. Check its connection in Settings and try sending again.'))
     } finally {
       if (alive.current) setBusy(false)
     }
