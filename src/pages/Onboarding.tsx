@@ -1,7 +1,7 @@
 ﻿import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, Settings2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Settings2 } from 'lucide-react'
 import { api } from '@/lib/api'
-import { textModelLabel, type Brand, type Settings } from '@/lib/types'
+import { imageModelLabel, textModelLabel, type Brand, type Settings } from '@/lib/types'
 import { useWorkspace } from '@/lib/workspace'
 import { BrandFields, emptyBrand } from '@/components/brand-fields'
 import { WelcomeLanding } from '@/components/welcome-landing'
@@ -50,7 +50,7 @@ function SetupProgress({ step }: { step: Step }) {
 }
 
 export default function Onboarding() {
-  const { data, refresh, selectBrand, navigate } = useWorkspace()
+  const { data, refresh, selectBrand, navigate, planWeek } = useWorkspace()
   const [initial] = useState(resume)
   const [draft, setDraft] = useState(initial.draft)
   const [step, setStep] = useState(initial.step)
@@ -63,6 +63,8 @@ export default function Onboarding() {
   const stepHeading = useRef<HTMLHeadingElement>(null)
   const configureButton = useRef<HTMLButtonElement>(null)
   const firstVisit = !data.brands.length && !data.workspace.onboardingCompleted
+  const hasCreativeAI = Boolean(textModelLabel(data.settings) && imageModelLabel(data.settings)
+    && (data.settings.imageProvider !== 'cloudflare' || data.imageCredentials?.cloudflare))
   const [sessionId] = useState(() => crypto.randomUUID())
 
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
@@ -85,6 +87,8 @@ export default function Onboarding() {
     setError('')
     let saved: Brand | undefined
     try {
+      // Without an explicit preference, the workspace treats any saved brand as completed.
+      if (firstVisit && !draft.id) await api('workspace', 'PUT', { onboardingCompleted: false })
       saved = await api<Brand>(draft.id ? 'brands/' + draft.id : 'brands', draft.id ? 'PUT' : 'POST', draft)
       try {
         if (JSON.parse(localStorage.getItem('motif-onboarding') || 'null')?.sessionId === sessionId)
@@ -127,7 +131,7 @@ export default function Onboarding() {
     }
   }
 
-  async function finish(page: 'studio' | 'connections') {
+  async function finish(page: 'studio' | 'connections' | 'templates') {
     if (busy) return
     setBusy(true)
     setError('')
@@ -141,7 +145,8 @@ export default function Onboarding() {
       try { localStorage.removeItem('motif-onboarding') } catch { /* Storage can be disabled. */ }
       if (location.hash === '#brand-setup' || location.hash === '#how-motif-works')
         history.replaceState(history.state, '', location.pathname + location.search)
-      navigate(page)
+      if (page === 'templates') planWeek()
+      else navigate(page)
     } catch {
       if (alive.current) setError('Couldn’t open your workspace. Your brand is saved. Try again.')
     } finally {
@@ -182,7 +187,7 @@ export default function Onboarding() {
         {step === 'Studio' ? `${draft.name} has a home.` : step === 'Brand DNA' ? 'Make this brand your own.' : 'Set up your business'}
       </h1>
       {step === 'Brand DNA' && <p className="text-muted-foreground">Motif uses these details when you make a creative. Check any details from your website before saving.</p>}
-      {step === 'Studio' && <p className="text-muted-foreground">Your Brand DNA is saved. You can make a campaign with a template now and set up AI later in Settings.</p>}
+      {step === 'Studio' && <p className="text-muted-foreground">Your Brand DNA is saved. Start with template drafts or set up AI to create individual pieces in the studio.</p>}
     </header>
     {step === 'Business' && setup}
     {step === 'Brand DNA' && <form className="space-y-5" onSubmit={event => { event.preventDefault(); void saveBrand() }}>
@@ -200,10 +205,14 @@ export default function Onboarding() {
     {step === 'Studio' && <>
       <Card>
         <CardHeader><CardTitle>Make your first creative</CardTitle>
-          <CardDescription>Choose a format in the studio and describe what you want to promote.</CardDescription></CardHeader>
+          <CardDescription>{hasCreativeAI ? 'Choose a format in the studio and describe what you want to promote.'
+            : 'To start without AI, open the weekly planner and select Design templates.'}</CardDescription></CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => void finish('studio')}>Create my first campaign<ArrowRight /></Button>
+            <Button variant={hasCreativeAI ? 'outline' : 'default'} disabled={busy} onClick={() => void finish('templates')}><CalendarDays />Plan with templates</Button>
+            <Button variant={hasCreativeAI ? 'default' : 'outline'} disabled={busy} onClick={() => void finish('studio')}>
+              {hasCreativeAI ? 'Create my first campaign' : 'Open creative studio'}<ArrowRight />
+            </Button>
             <Button ref={configureButton} variant="outline" disabled={busy} aria-expanded={showProviders} aria-controls="onboarding-providers"
               onClick={() => { setError(''); setShowProviders(!showProviders) }}>
               <Settings2 />{showProviders ? 'Hide AI setup' : 'Set up AI (optional)'}

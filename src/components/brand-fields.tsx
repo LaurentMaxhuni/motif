@@ -23,7 +23,7 @@ export function BrandFields({ value, onChange, disabled = false }: { value: Bran
     } }
     return <div className="min-w-0 space-y-2"><Label htmlFor={id}>{title}</Label>{multiline ? <Textarea {...props} rows={3} /> : <Input {...props}
       required={key === 'name'} type={key === 'website' ? 'url' : 'text'}
-      pattern={key === 'name' ? '.*\\S.*' : key === 'website' ? 'https?://.+' : undefined}
+      pattern={key === 'name' ? '.*\\S.*' : key === 'website' ? '[Hh][Tt][Tt][Pp][Ss]?://.+' : undefined}
       placeholder={key === 'website' ? 'https://yourbusiness.com' : undefined}
       onInvalid={event => event.currentTarget.setCustomValidity(key === 'name' ? 'Enter your business name.' : key === 'website' ? 'Enter a website address starting with https:// or http://, or leave it blank.' : '')} />}</div>
   }

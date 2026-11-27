@@ -40,7 +40,7 @@ export default function Calendar() {
       <p className="text-sm font-medium">{title}</p>
       <p className="text-sm text-muted-foreground">{filtered ? 'Show all statuses to see the rest of your plan.'
         : contents.length ? 'Open a creation in Workspace and give it a calendar date.'
-          : 'Plan a week of drafts in the studio to get dates on your calendar.'}</p>
+          : 'Plan a week of drafts to fill your calendar. Choose Design templates to work without AI.'}</p>
       <Button variant="outline" size="sm" onClick={filtered ? () => setFilter('All') : contents.length ? () => navigate('workspace') : planWeek}>
         {filtered ? 'Show all statuses' : contents.length ? 'Open workspace' : 'Plan a week of drafts'}
       </Button>

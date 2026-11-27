@@ -153,7 +153,7 @@ export function TextProviderFields({ settings, onChange, disabled = false }: { s
   const preset = (!customServer && localServers.find(server => server.endpoint === settings.textEndpoint)?.id) || 'custom'
   const busy = disabled || testing
 
-  return <section className="space-y-4" aria-label="Writing AI setup">
+  return <section className="space-y-4" aria-label="Writing provider setup">
     <div className="space-y-2">
       <Label htmlFor="text-provider">Writing AI</Label>
       <FieldSelect id="text-provider" value={provider} disabled={busy} onValueChange={value => onChange({ ...settings, textProvider: value as Settings['textProvider'] })}>

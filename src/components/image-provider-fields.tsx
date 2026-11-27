@@ -65,7 +65,7 @@ export function ImageProviderFields({ settings, onChange, credentialStatus = {},
     }
   }
 
-  return <section className="space-y-4 border-t pt-5" aria-label="Image AI setup">
+  return <section className="space-y-4 border-t pt-5" aria-label="Artwork provider setup">
     <div className="space-y-2">
       <Label htmlFor="image-provider">Image AI</Label>
       <FieldSelect id="image-provider" value={provider} disabled={busy} onValueChange={value => onChange({ ...settings, imageProvider: value as ImageProvider })}>

@@ -4,11 +4,13 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
 import { useWorkspace } from '@/lib/workspace'
-import { kinds } from '@/lib/types'
+import { imageModelLabel, kinds, textModelLabel } from '@/lib/types'
 
 export default function Activity() {
-  const { contents, data, edit, navigate } = useWorkspace()
+  const { contents, data, edit, navigate, planWeek } = useWorkspace()
   const recent = [...contents].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 8)
+  const hasCreativeAI = Boolean(textModelLabel(data.settings) && imageModelLabel(data.settings)
+    && (data.settings.imageProvider !== 'cloudflare' || data.imageCredentials?.cloudflare))
   const counts = [
     ['Total creations', contents.length],
     ['Ready to share', contents.filter(item => ['Approved', 'Ready'].includes(item.status)).length],
@@ -24,8 +26,11 @@ export default function Activity() {
     {recent.length === 0 && <Card>
       <CardHeader><CardTitle><h2>No creations yet</h2></CardTitle></CardHeader>
       <CardContent className="space-y-3">
-        <p className="text-sm text-muted-foreground">Your drafts and finished creatives will appear here after you make a campaign.</p>
-        <Button onClick={() => navigate('studio')}><Plus />Create your first campaign</Button>
+        <p className="text-sm text-muted-foreground">{hasCreativeAI ? 'Your work will appear here after you make a campaign.'
+          : 'Start with a week of drafts. Select Design templates in the planner to work without AI.'}</p>
+        <Button onClick={hasCreativeAI ? () => navigate('studio') : planWeek}>
+          <Plus />{hasCreativeAI ? 'Create your first campaign' : 'Plan with templates'}
+        </Button>
       </CardContent>
     </Card>}
     <dl className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
