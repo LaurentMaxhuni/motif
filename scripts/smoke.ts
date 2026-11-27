@@ -111,7 +111,7 @@ try{
   const progressLink=page.getByRole('button',{name:'Artwork for draft 1 of 1. Open Creative studio',exact:true});
   await progressLink.waitFor();
   assert.equal(await progressLink.innerText(),'Artwork 1/1');
-  assert.ok(await page.locator('header').evaluate(header=>header.scrollWidth<=header.clientWidth));
+  assert.ok(await page.locator('header').first().evaluate(header=>header.scrollWidth<=header.clientWidth));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow at 320px');
   await progressLink.click();
   await page.setViewportSize({width:1440,height:1000});
   await page.reload();
@@ -190,8 +190,8 @@ try{
   const secondBrand=store.all('brand').find(b=>b.id!==firstBrand).id;
   await selectChoice(page,page.getByRole('combobox',{name:'Active brand'}),store.get('brand',firstBrand).name);await page.getByRole('button',{name:'Assistant',exact:true}).click();
   await page.getByLabel('Message to brand assistant').fill('delay-chat');await page.getByRole('button',{name:'Send',exact:true}).click();
-  await page.getByText('Writing a reply…',{exact:true}).waitFor();await Promise.race([delayedChatStarted,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Delayed chat fixture was not reached.')),15000))]);
-  await selectChoice(page,page.getByRole('combobox',{name:'Active brand'}),store.get('brand',secondBrand).name);await page.getByRole('heading',{name:'Ask about your brand',exact:true}).waitFor();
+  await page.getByText('Waiting for your writing app to reply…',{exact:true}).waitFor();await Promise.race([delayedChatStarted,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Delayed chat fixture was not reached.')),15000))]);
+  await selectChoice(page,page.getByRole('combobox',{name:'Active brand'}),store.get('brand',secondBrand).name);await page.getByRole('heading',{name:'Try a question',exact:true}).waitFor();
   const chatResponse=page.waitForResponse(r=>r.url().endsWith('/api/chat'));releaseChat();await chatResponse;
   assert.equal(await page.getByRole('log').getByText('Fixture advice: delay-chat',{exact:true}).count(),0);assert.equal(await page.getByLabel('Message to brand assistant').inputValue(),'');assert.equal(await page.getByRole('button',{name:'Send',exact:true}).isDisabled(),true);checks.push('assistant ignores late response after brand switch');
   await page.getByRole('button',{name:'Settings',exact:true}).click();
