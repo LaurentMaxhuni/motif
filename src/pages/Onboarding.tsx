@@ -7,7 +7,7 @@ import { BrandFields, emptyBrand } from '@/components/brand-fields'
 import { WelcomeLanding } from '@/components/welcome-landing'
 import { ResearchForm, ResearchReport, useResearch } from '@/components/research'
 import { ImageProviderFields } from '@/components/image-provider-fields'
-import { TextProviderFields } from '@/components/text-provider-fields'
+import { TextProviderFields, providerError } from '@/components/text-provider-fields'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -107,8 +107,10 @@ export default function Onboarding() {
     if (busy) return
     setBusy(true)
     setError('')
+    let savedSettings = false
     try {
       const saved = await api<Settings>('settings', 'PUT', settings)
+      savedSettings = true
       if (alive.current) {
         setSettings(saved)
         setProvidersSaved(true)
@@ -116,8 +118,10 @@ export default function Onboarding() {
       }
       await refresh()
       if (alive.current) configureButton.current?.focus()
-    } catch {
-      if (alive.current) setError('Couldn’t save your AI settings. Check the addresses and credentials, then try again.')
+    } catch (error) {
+      if (alive.current) setError(savedSettings
+        ? 'AI settings were saved. Reload the workspace to see the latest connection details.'
+        : providerError(error, 'Couldn’t save your AI settings. Check the addresses and credentials, then try again.'))
     } finally {
       if (alive.current) setBusy(false)
     }
@@ -208,13 +212,14 @@ export default function Onboarding() {
           {providersSaved && <p role="status" className="text-sm font-medium">AI settings saved.</p>}
         </CardContent>
       </Card>
-      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+      {error && !showProviders && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
       <div id="onboarding-providers" hidden={!showProviders}>
         {showProviders && <Card>
           <CardHeader><CardTitle>AI providers</CardTitle><CardDescription>Connect an app for writing or images. You can change these settings later.</CardDescription></CardHeader>
           <CardContent><form className="space-y-5" onSubmit={event => { event.preventDefault(); void saveProviders() }}>
             <TextProviderFields settings={settings} onChange={setSettings} disabled={busy} />
             <ImageProviderFields settings={settings} onChange={setSettings} credentialStatus={data.imageCredentials} disabled={busy} />
+            {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
             <div className="flex flex-wrap gap-2">
               <Button disabled={busy}>{busy ? 'Saving…' : 'Save AI settings'}</Button>
               <Button type="button" variant="outline" disabled={busy} onClick={() => {
