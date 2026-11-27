@@ -13,7 +13,7 @@ type Props = Omit<ComponentProps<typeof SelectTrigger>, 'value' | 'onChange' | '
 
 export function FieldSelect({ value, onValueChange, children, name, disabled, required, placeholder='Choose an option', className, ...triggerProps }: Props) {
   return <Select value={value} onValueChange={onValueChange} name={name} disabled={disabled} required={required}>
-    <SelectTrigger {...triggerProps} className={cn('max-w-full', className)}><SelectValue placeholder={placeholder}/></SelectTrigger>
+    <SelectTrigger {...triggerProps} className={cn('max-w-full *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate', className)}><SelectValue placeholder={placeholder}/></SelectTrigger>
     <SelectContent position="popper" align="start" className="max-h-72 min-w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-2rem)]">{children}</SelectContent>
   </Select>
 }
