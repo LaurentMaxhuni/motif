@@ -128,9 +128,8 @@ export function assessComposition(measure: CompositionMeasure, backgrounds: numb
     if (outside) add('critical', 'off-canvas', `${named(text)} runs outside the 1080×1080 canvas.`);
     else if (text.clipped) add('critical', 'clipped', `${named(text)} is cut off by its container.`);
     const margin = Math.min(...text.rects.map(r => Math.min(r.x, r.y, measure.width - r.x - r.w, measure.height - r.y - r.h)));
-    if (!outside && margin < 24) add('major', 'edge', `${named(text)} sits ${Math.max(0, Math.round(margin))}px from the canvas edge; keep text at least 64px in.`);
-    else if (!outside && margin < 48) add('minor', 'edge', `${named(text)} is only ${Math.round(margin)}px from the edge; use the 64px safe margin.`);
-    if (text.fontSize < 16) add('major', 'tiny-text', `${named(text)} is set at ${Math.round(text.fontSize)}px; use at least 18px.`);
+    if (!outside && margin < 64) add('major', 'edge', `${named(text)} sits ${Math.max(0, Math.round(margin))}px from the canvas edge; keep text at least 64px in.`);
+    if (text.fontSize < 24) add('major', 'tiny-text', `${named(text)} is set at ${Math.round(text.fontSize)}px; use at least 24px.`);
 
     const samples = backgrounds[index] || [];
     if (text.color && text.color[3] > 0.1 && samples.length >= 4) {
