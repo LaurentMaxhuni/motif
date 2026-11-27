@@ -59,15 +59,17 @@ export default function App() {
   }, [loaded, page])
   const brand=data?.brands.find(b=>b.id===brandId)
   const generation=useGeneration(brand?.id,refresh)
-  const navigate=(next:Page)=>{
+  // `prepare` runs only once leaving is confirmed, so a cancelled prompt changes nothing.
+  const navigate=(next:Page,prepare?:()=>void)=>{
     if(next!==page&&!confirmLeave())return
+    prepare?.()
     setEditing(null)
     if(next!=='studio')setWeekPlanRequested(false)
     if(next!==page) window.scrollTo(0,0)
     setPage(next)
   }
   const selectBrand=(id:string)=>{if(id!==brandId&&!confirmLeave())return;setEditing(null);setBrandId(id);localStorage.setItem('motif-brand',id)}
-  const addBrand=()=>{localStorage.removeItem('motif-onboarding');setOnboardingKey(key=>key+1);navigate('onboarding')}
+  const addBrand=()=>navigate('onboarding',()=>{localStorage.removeItem('motif-onboarding');setOnboardingKey(key=>key+1)})
   if(error)return <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-6"><h1 className="text-2xl font-semibold">Couldn’t open your workspace</h1><p className="text-sm text-muted-foreground">{error}</p><Button onClick={()=>location.reload()}>Try again</Button></div>
   if(!data)return <div className="grid min-h-screen gap-8 p-4 md:grid-cols-[240px_minmax(0,1fr)] md:p-8"><Skeleton className="hidden h-full md:block"/><div className="space-y-6"><Skeleton className="h-12 w-56 max-w-full"/><Skeleton className="h-64 w-full"/><div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[0,1,2].map(i=><Skeleton key={i} className="h-64"/>)}</div><span className="sr-only" role="status">Loading workspace</span></div></div>
   const contents=data.contents.filter(c=>c.brandId===brand?.id)
@@ -82,7 +84,7 @@ export default function App() {
     if (opener?.isConnected) opener.focus()
     else document.getElementById('main')?.focus()
   }
-  return <WorkspaceContext.Provider value={{data,brand,contents,refresh,generation,page,navigate,selectBrand,edit,addBrand,weekPlanRequested,clearWeekPlan,planWeek:()=>{setWeekPlanRequested(true);navigate('studio')}}}><TooltipProvider><SidebarProvider><Shell data={data} page={page} brandId={brandId} selectBrand={selectBrand} navigate={navigate} addBrand={addBrand} generationJob={generation.job} draftCount={contents.filter(c=>c.status==='Draft').length}>
+  return <WorkspaceContext.Provider value={{data,brand,contents,refresh,generation,page,navigate,selectBrand,edit,addBrand,weekPlanRequested,clearWeekPlan,planWeek:()=>navigate('studio',()=>setWeekPlanRequested(true))}}><TooltipProvider><SidebarProvider><Shell data={data} page={page} brandId={brandId} selectBrand={selectBrand} navigate={navigate} addBrand={addBrand} generationJob={generation.job} draftCount={contents.filter(c=>c.status==='Draft').length}>
     {brand||page==='settings'||page==='onboarding'?<Suspense fallback={<div className="space-y-5" role="status" aria-label="Loading page"><Skeleton className="h-10 w-64 max-w-full"/><Skeleton className="h-80 w-full"/></div>}><CurrentPage key={page==='onboarding'?'onboarding:'+onboardingKey:brandId+page}/></Suspense>:<div className="flex min-h-[65vh] flex-col items-center justify-center gap-4 text-center"><Fingerprint className="size-10 text-muted-foreground"/><h1 className="text-2xl font-semibold">Add your brand to get started</h1><p className="max-w-sm text-sm text-muted-foreground">Add a business name and a short description to make your first draft.</p><Button onClick={addBrand}><Plus/>Add your brand</Button></div>}
   </Shell>{editing&&editing.item.brandId===brand?.id&&<Suspense fallback={<div role="status" className="fixed bottom-5 right-5 rounded-md border bg-background px-4 py-3 text-sm shadow">Opening creation…</div>}><CreativeEditor key={editing.key} item={editing.item} onClose={()=>setEditing(null)} onRestoreFocus={restoreEditorFocus}/></Suspense>}<Toaster richColors closeButton position="bottom-right"/></SidebarProvider></TooltipProvider></WorkspaceContext.Provider>
 }
