@@ -3,6 +3,7 @@ import { Save, Search } from 'lucide-react'
 import { textModelLabel, type Brand as BrandData } from '@/lib/types'
 import { useWorkspace } from '@/lib/workspace'
 import { api } from '@/lib/api'
+import { setLeaveGuard } from '@/lib/leave-guard'
 import { BrandFields } from '@/components/brand-fields'
 import { ResearchForm, ResearchReport, useResearch } from '@/components/research'
 import { Button } from '@/components/ui/button'
@@ -54,6 +55,11 @@ function BrandEditor({ brand, model, refresh }: { brand: BrandData; model: strin
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty, Boolean(review)])
+  // In-app navigation: ask before dropping edits. A save already in flight finishes on its own.
+  useEffect(() => {
+    if (review) return setLeaveGuard(() => 'Leave without applying the website research? The review will be discarded.')
+    if (dirty && !saving) return setLeaveGuard(() => 'Leave Brand DNA without saving your changes?')
+  }, [dirty, saving, Boolean(review)])
 
   async function save(value: BrandData, researched = false) {
     if (saving || value.version < brand.version) return

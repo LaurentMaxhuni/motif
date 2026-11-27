@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { AudioLines, CalendarDays, ChevronDown, Fingerprint, FolderClosed, LayoutGrid, Link2, MessageSquare, Monitor, Moon, Plus, Settings as SettingsIcon, ShieldCheck, Sun, TrendingUp } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { confirmLeave } from '@/lib/leave-guard'
 import { FieldSelect, FieldSelectItem } from '@/components/field-select'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuBadge, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar } from '@/components/ui/sidebar'
@@ -59,12 +60,13 @@ export default function App() {
   const brand=data?.brands.find(b=>b.id===brandId)
   const generation=useGeneration(brand?.id,refresh)
   const navigate=(next:Page)=>{
+    if(next!==page&&!confirmLeave())return
     setEditing(null)
     if(next!=='studio')setWeekPlanRequested(false)
     if(next!==page) window.scrollTo(0,0)
     setPage(next)
   }
-  const selectBrand=(id:string)=>{setEditing(null);setBrandId(id);localStorage.setItem('motif-brand',id)}
+  const selectBrand=(id:string)=>{if(id!==brandId&&!confirmLeave())return;setEditing(null);setBrandId(id);localStorage.setItem('motif-brand',id)}
   const addBrand=()=>{localStorage.removeItem('motif-onboarding');setOnboardingKey(key=>key+1);navigate('onboarding')}
   if(error)return <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-6"><h1 className="text-2xl font-semibold">Couldn’t open your workspace</h1><p className="text-sm text-muted-foreground">{error}</p><Button onClick={()=>location.reload()}>Try again</Button></div>
   if(!data)return <div className="grid min-h-screen gap-8 p-4 md:grid-cols-[240px_minmax(0,1fr)] md:p-8"><Skeleton className="hidden h-full md:block"/><div className="space-y-6"><Skeleton className="h-12 w-56 max-w-full"/><Skeleton className="h-64 w-full"/><div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{[0,1,2].map(i=><Skeleton key={i} className="h-64"/>)}</div><span className="sr-only" role="status">Loading workspace</span></div></div>

@@ -27,6 +27,11 @@ try{
   const dirtyRefreshed=page.waitForResponse(r=>r.url().endsWith('/api/state'));releaseDirty();await dirtyRefreshed;await page.unroute('**/api/brands/*')
   await page.getByRole('button',{name:'Load saved version',exact:true}).waitFor();assert.equal(await page.getByLabel('Brand voice',{exact:true}).inputValue(),'New unsaved edits')
   await page.getByRole('button',{name:'Load saved version',exact:true}).click();assert.equal(await page.getByLabel('Brand voice',{exact:true}).inputValue(),'Pending brand version')
+  await page.getByLabel('Brand voice',{exact:true}).fill('Unsaved before leaving')
+  let leavePrompt='';page.once('dialog',dialog=>{leavePrompt=dialog.message();void dialog.dismiss()})
+  await page.getByRole('button',{name:'Workspace',exact:true}).click()
+  assert.equal(leavePrompt,'Leave Brand DNA without saving your changes?');assert.equal(await page.getByLabel('Brand voice',{exact:true}).inputValue(),'Unsaved before leaving')
+  page.once('dialog',dialog=>void dialog.accept());await page.getByRole('button',{name:'Workspace',exact:true}).click();await page.getByRole('heading',{name:'Workspace',exact:true}).waitFor()
   await page.getByRole('button',{name:'Settings',exact:true}).click();await typeTextModel(page,'saved-after-navigation')
   let releaseSettings,settingsHeld;const heldSettings=new Promise(r=>settingsHeld=r);await page.route('**/api/settings',async route=>{await new Promise(r=>{releaseSettings=r;settingsHeld()});await route.continue()})
   await page.getByRole('button',{name:'Save settings',exact:true}).click();await heldSettings;await page.getByRole('button',{name:'Workspace',exact:true}).click()
@@ -39,5 +44,5 @@ try{
   await page.getByRole('button',{name:'Add brand',exact:true}).click();await page.getByLabel('Business name',{exact:true}).fill('Newer unsaved brand')
   const onboardingRefreshed=page.waitForResponse(r=>r.url().endsWith('/api/state'));releaseOnboarding();await onboardingRefreshed;await page.unroute('**/api/brands')
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('motif-onboarding')).draft.name),'Newer unsaved brand')
-  console.log('Navigation smoke passed: 6 checks for fresh onboarding, cold lazy planning, late saves, preserved dirty edits, and onboarding session isolation.')
+  console.log('Navigation smoke passed: 7 checks for fresh onboarding, cold lazy planning, late saves, preserved dirty edits, the leave-without-saving prompt, and onboarding session isolation.')
 }finally{await browser.close();await server.close()}
