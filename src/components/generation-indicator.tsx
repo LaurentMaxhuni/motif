@@ -44,7 +44,7 @@ export function GenerationIndicator({ job, navigate }: {
       type="button"
       variant="outline"
       size="sm"
-      className="shrink-0 gap-1.5 px-2 sm:px-3"
+      className="shrink-0 gap-1.5 px-2 focus-visible:ring-ring sm:px-3"
       aria-label={label + (ready ? '. Review drafts' : '. Open Creative studio')}
       onClick={() => {
         if (ready) setReviewedJob(visible.id)

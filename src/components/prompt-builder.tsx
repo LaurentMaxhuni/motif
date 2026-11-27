@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { api } from '@/lib/api'
+import { creativeError } from '@/lib/generation'
 import { kinds } from '@/lib/types'
 
 type ContentKind = typeof kinds[number]
@@ -59,7 +60,7 @@ export function PromptBuilder({ brief, kind, brandId, aiReady, disabled, onApply
       const response = await api<{ brief: string }>('brief', 'POST', { brandId, kind: format, idea: subject, audience: audience.trim(), details: details.trim(), current: brief })
       if (id === request.current) setDraft(response.brief)
     } catch (cause) {
-      if (id === request.current) setError((cause as Error).message)
+      if (id === request.current) setError(creativeError(cause, 'Motif couldn’t write a brief. Try again or use your own idea.'))
     } finally {
       if (id === request.current) setWriting(false)
     }
@@ -87,7 +88,7 @@ export function PromptBuilder({ brief, kind, brandId, aiReady, disabled, onApply
         <DialogHeader>
           <DialogTitle>Write a brief</DialogTitle>
           <DialogDescription>{aiReady
-            ? 'Give a rough idea, or leave it blank and let AI pick an angle from your Brand DNA. You can edit the result before using it.'
+            ? 'Start with an idea, or ask AI for one based on your Brand DNA. You can edit the result.'
             : 'Describe what you want to make. Connect a writing AI in Settings to have it draft the brief for you.'}</DialogDescription>
         </DialogHeader>
         <form onSubmit={apply} className="grid gap-4">
@@ -114,9 +115,9 @@ export function PromptBuilder({ brief, kind, brandId, aiReady, disabled, onApply
           </div>
           {aiReady && <div className="flex flex-wrap items-center gap-3">
             <Button type="button" variant="secondary" disabled={disabled || writing || !brandId} onClick={() => void writeWithAI()}>
-              {writing ? <Loader2 className="animate-spin"/> : <PenLine/>}{writing ? 'Writing…' : draft ? 'Write another version' : 'Write it with AI'}
+              {writing ? <Loader2 className="motion-safe:animate-spin"/> : <PenLine/>}{writing ? 'Writing…' : draft ? 'Write another version' : 'Write it with AI'}
             </Button>
-            {writing && <span role="status" className="text-sm text-muted-foreground">This usually takes 10 to 30 seconds.</span>}
+            {writing && <span role="status" className="text-sm text-muted-foreground">Drafting your brief…</span>}
           </div>}
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
           {draft && <div className="grid gap-2">
