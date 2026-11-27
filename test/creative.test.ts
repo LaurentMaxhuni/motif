@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { skillPrompt, skills, skillsFor } from '../lib/creative/skills/index.ts';
+import { agentPrompt, agents } from '../lib/creative/agents.ts';
 import { buildImagePrompt, colorName } from '../lib/creative/image-prompt.ts';
 import { assessComposition, needsRefinement } from '../lib/creative/audit.ts';
 import type { CompositionMeasure, TextMeasure } from '../lib/creative/audit.ts';
@@ -22,19 +23,49 @@ const brokenDesign = {
 test('skills are composed per workflow stage and content kind', () => {
   assert.equal(new Set(skills.map(skill => skill.id)).size, skills.length);
   const ids = (stage: Parameters<typeof skillsFor>[0], kind = 'Ad creative') => skillsFor(stage, { kind }).map(skill => skill.id);
-  assert.deepEqual(ids('concept'), ['creative-direction', 'advertising', 'graphic-design', 'brand-consistency', 'image-generation', 'human-voice']);
-  assert.deepEqual(ids('brief'), ['creative-direction', 'advertising', 'brand-consistency', 'human-voice']);
+  assert.deepEqual(ids('concept'), ['creative-direction', 'advertising', 'graphic-design', 'color-and-light', 'brand-consistency', 'image-generation', 'channel-formats', 'human-voice']);
+  assert.deepEqual(ids('brief'), ['creative-direction', 'advertising', 'brand-consistency', 'channel-formats', 'human-voice']);
+  assert.deepEqual(ids('copy', 'Email'), ['advertising', 'brand-consistency', 'channel-formats', 'human-voice']);
+  assert.deepEqual(ids('layout'), ['creative-direction', 'advertising', 'graphic-design', 'layout-and-space', 'typography', 'color-and-light', 'brand-consistency', 'image-generation', 'channel-formats', 'accessibility', 'human-voice']);
+  assert.deepEqual(ids('layout', 'Email'), ids('layout'));
+  assert.deepEqual(ids('critique'), ['graphic-design', 'layout-and-space', 'typography', 'color-and-light', 'brand-consistency', 'channel-formats', 'accessibility', 'visual-critique']);
+  assert.deepEqual(ids('revision'), ['creative-direction', 'advertising', 'graphic-design', 'layout-and-space', 'typography', 'color-and-light', 'brand-consistency', 'channel-formats', 'accessibility', 'human-voice']);
+  assert.ok(!skills.some(skill => skill.id === 'art-direction'));
   assert.ok(ids('copy', 'Email').includes('human-voice'));
   assert.match(skillPrompt('copy', { kind: 'Email' }), /no em dashes/);
   assert.doesNotMatch(skills.map(skill => typeof skill.instructions === 'string' ? skill.instructions : skill.instructions({ kind: 'Ad creative', channel: 'Instagram' })).join(''), /—/);
   assert.ok(ids('critique').includes('visual-critique') && !ids('critique').includes('advertising'));
   assert.ok(!ids('layout').includes('visual-critique'));
-  // Visual craft does not leak into non-visual formats.
+  // Copy stays verbal, but a hybrid Email design still needs the visual rules.
   assert.ok(!ids('copy', 'Email').includes('typography'));
+  assert.ok(!ids('brief', 'Email').includes('layout-and-space'));
+  assert.ok(ids('layout', 'Email').includes('layout-and-space'));
   const prompt = skillPrompt('copy', { kind: 'Social post', channel: 'LinkedIn' });
   assert.match(prompt, /^You are a senior copywriter/);
-  assert.match(prompt, /LinkedIn: professional context/);
+  assert.match(prompt, /LinkedIn feed: professional context/);
+  assert.match(prompt, /# Precedence/);
   assert.match(prompt, /the contract wins/);
+});
+
+test('every stage has a detailed designer system prompt', () => {
+  const stages = Object.keys(agents).sort();
+  assert.deepEqual(stages, ['brief', 'concept', 'copy', 'critique', 'layout', 'revision']);
+  for (const stage of stages) {
+    const prompt = agentPrompt(stage as keyof typeof agents);
+    assert.match(prompt, /^You are /, stage);
+    assert.ok(prompt.length >= 900, `${stage} prompt is only ${prompt.length} characters`);
+    assert.doesNotMatch(prompt, /—/, `${stage} prompt contains an em dash`);
+    assert.ok(skillsFor(stage as keyof typeof agents, { kind: 'Ad creative' }).length > 0, `${stage} has no skills`);
+  }
+  const layout = skillPrompt('layout', { kind: 'Ad creative', channel: 'Instagram' });
+  assert.match(layout, /^You are the senior art director and designer/);
+  assert.match(layout, /# Specialist skills/);
+  assert.match(layout, /Size the display headline by word count/);
+  assert.match(layout, /guarantee separation with a solid brand-color block/);
+  assert.match(layout, /# Precedence/);
+  assert.match(layout, /the contract wins/);
+  assert.match(layout, /Return only the required JSON object/);
+  assert.ok(layout.length < 18000, `layout prompt grew to ${layout.length} characters`);
 });
 
 test('image prompts are art directed, provider bounded and never ask for text', () => {
@@ -72,6 +103,19 @@ test('audit scoring rewards clean hierarchy and flags measurable defects', () =>
   assert.equal(audit.issues[0].severity, 'critical');
   assert.ok(needsRefinement(audit));
   assert.ok(assessComposition(measure([text({ role: 'headline', fontSize: 120 })])).issues.some(issue => issue.code === 'missing-cta'));
+});
+
+test('audit enforces the skill minimums for type size and safe margins', () => {
+  const small = assessComposition(measure([
+    text({ role: 'headline', fontSize: 120, rects: [{ x: 80, y: 120, w: 760, h: 130 }] }),
+    text({ role: 'cta', label: 'strong', fontSize: 20, rects: [{ x: 80, y: 900, w: 220, h: 30 }] }),
+  ]));
+  assert.ok(small.issues.some(issue => issue.code === 'tiny-text'));
+  const edge = assessComposition(measure([
+    text({ role: 'headline', fontSize: 120, rects: [{ x: 40, y: 120, w: 760, h: 130 }] }),
+    text({ role: 'cta', label: 'strong', rects: [{ x: 80, y: 900, w: 220, h: 36 }] }),
+  ]));
+  assert.ok(edge.issues.some(issue => issue.code === 'edge'));
 });
 
 test('rendering audits real pixels: clean fixtures pass, broken layouts are diagnosed', async () => {
