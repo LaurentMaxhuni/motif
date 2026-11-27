@@ -75,7 +75,7 @@ function Landing() {
       </div></div>
     </div></div></section>
     <section className="section how-section" id="how" aria-labelledby="how-heading"><div className="wrap">
-      <div className="section-head"><h2 id="how-heading">From brief to finished square.</h2><p>Every draft runs the same five steps, on the text and image models you choose.</p></div>
+      <div className="section-head"><h2 id="how-heading">From brief to finished square.</h2><p>With a text and an image model connected, every draft runs these five steps. Offline templates skip them.</p></div>
       <div className="how-grid">
         <ol className="pipeline">{pipeline.map(([title, text], index) => <li key={title}><span className="pipeline-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
         <div className="check-frame"><div className="check-visual" data-visual="check" role="img" aria-label="A Motif campaign marked with what the quality check measures: safe margins, text contrast and artwork"><img src={campaignTwo} srcSet={`${campaignTwo} 640w, ${campaignTwoLarge} 1080w`} sizes="(min-width: 1024px) 520px, 90vw" alt="" width="640" height="640" loading="lazy" decoding="async" /><span className="check-margin" aria-hidden="true" /><span className="check-tag check-tag--margin" aria-hidden="true">Safe margin</span><span className="check-tag check-tag--contrast" aria-hidden="true">Contrast</span><span className="check-tag check-tag--art" aria-hidden="true">Artwork</span></div></div>
