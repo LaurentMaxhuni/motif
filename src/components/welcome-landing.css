@@ -152,7 +152,7 @@
 }
 
 .welcome-process {
-  border-block: 1px solid var(--welcome-rule);
+  border-top: 1px solid var(--welcome-rule);
   padding-block: clamp(1.6rem, 4vw, 3rem);
 }
 
@@ -178,7 +178,8 @@
   display: grid;
   grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr);
   gap: clamp(1.5rem, 5vw, 5rem);
-  padding-block: clamp(2.5rem, 7vw, 6.5rem);
+  border-top: 1px solid var(--welcome-rule);
+  padding-block: clamp(2rem, 4vw, 4rem);
 }
 
 .welcome-setup > div:first-child p { max-width: 20rem; }
