@@ -23,7 +23,7 @@ export function useResearch(scope: string) {
   const sequence = useRef(0), job = useRef('')
   const [running, setRunning] = useState(false), [progress, setProgress] = useState<Analysis>({}), [error, setError] = useState('')
   const [options, setOptions] = useState({ limit: '12', useAI: undefined as boolean | undefined, render: true })
-  function stop() { sequence.current++; const id = job.current; job.current = ''; if (id) void api('analysis/' + id, 'DELETE', {}).catch(() => {}); setRunning(false) }
+  function stop() { sequence.current++; const id = job.current; job.current = ''; if (id) void api('analysis/' + id, 'DELETE', {}).catch(() => {}); setRunning(false); setError('') }
   useEffect(() => { setError(''); setProgress({}); return () => { sequence.current++; const id = job.current; job.current = ''; if (id) void api('analysis/' + id, 'DELETE', {}).catch(() => {}) } }, [scope])
   async function start(input: { url: string; maxPages: number; useAI: boolean; render: boolean }): Promise<Partial<Brand> | null> {
     stop(); const epoch = sequence.current; setRunning(true); setError(''); setProgress({}); let id = '', abandoned = false
@@ -90,9 +90,9 @@ export function ResearchForm({ website, model, research, onResult, onWebsiteChan
       return
     }
     setUrlError('')
+    restoreFocus.current = true
     const result = await research.start({ url: entered, maxPages: Number(limit), useAI: interpret, render })
-    if (result) onResult(result)
-    else submitButton.current?.focus()
+    if (result) { restoreFocus.current = false; onResult(result) }
   }
 
   const options = <div className="space-y-4">
