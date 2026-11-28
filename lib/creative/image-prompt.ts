@@ -1,4 +1,5 @@
 import type { Settings } from '../../src/lib/types.ts';
+import { squareSize, type CreativeSize } from '../../src/lib/creative-size.ts';
 
 /** Image models follow named colors far better than hex codes. */
 export function colorName(hex: string) {
@@ -31,11 +32,12 @@ export interface ImagePromptInput {
   artDirection?: string;
   brandColors?: string[];
   provider?: Settings['imageProvider'];
+  size?: CreativeSize;
 }
 
 export const imagePromptLimit = (provider?: Settings['imageProvider']) => provider === 'cloudflare' ? 2048 : 4000;
 
-const finish = 'Square 1:1 frame for a 1080×1080 social advertisement; keep the described negative space genuinely empty so typography can sit on it. Professional commercial finish: intentional light, real materials and textures, believable proportions, crisp focus on the hero subject, natural imperfections.';
+const finish = 'Intentional light, real materials and textures, believable proportions, crisp focus on the hero subject, and natural imperfections.';
 const noText = 'The image contains no text, letters, numbers, logos, labels, signage, watermarks, frames or interface elements.';
 
 function clip(value: string, max: number) {
@@ -50,8 +52,12 @@ function clip(value: string, max: number) {
  * independent: image models receive the same structured natural-language
  * brief, only bounded to the provider's prompt limit.
  */
-export function buildImagePrompt({ prompt, artDirection, brandColors = [], provider }: ImagePromptInput) {
+export function buildImagePrompt({ prompt, artDirection, brandColors = [], provider, size = squareSize }: ImagePromptInput) {
   const limit = imagePromptLimit(provider);
+  const { width, height } = size;
+  const framing = width === height
+    ? 'Square 1:1 artwork with a quiet area for typography.'
+    : `Compose square source artwork for a ${width}x${height} ad. Keep essential subject details near the center, with room to crop the ${height > width ? 'sides' : 'top and bottom'} and a quiet area for typography.`;
   const brief = prompt.trim().replace(/\s+/g, ' ');
   const palette = [...new Set(brandColors.map(colorName).filter(Boolean))].slice(0, 3);
   const direction = artDirection?.trim().replace(/\s+/g, ' ');
@@ -63,7 +69,7 @@ export function buildImagePrompt({ prompt, artDirection, brandColors = [], provi
     finish,
   ].filter(Boolean);
   const join = (parts: string[]) => parts.map(part => /[.!?]$/.test(part) ? part : part + '.').join(' ');
-  while (extras.length && join([brief, ...extras, noText]).length > limit) extras = extras.slice(0, -1);
-  const tail = join([...extras, noText]);
+  while (extras.length && join([brief, framing, ...extras, noText]).length > limit) extras = extras.slice(0, -1);
+  const tail = join([...extras, framing, noText]);
   return join([clip(brief, Math.max(200, limit - tail.length - 1)), tail]).slice(0, limit);
 }

@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import type { Brand, Content } from '@/lib/types'
+import { squareSize } from '@/lib/creative-size'
 
 export function safeImage(value?: string) {
   return value && /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=\s]+$/i.test(value) ? value : undefined
@@ -8,7 +9,8 @@ export function safeImage(value?: string) {
 export function CreativePreview({item,brand,className=''}:{item:Content,brand?:Brand,className?:string}) {
   const id=useId().replace(/:/g,'')
   const rendered=safeImage(item.rendered)
-  if(item.design && rendered) return <img src={rendered} width={1080} height={1080} alt={item.headline||item.title} className={`aspect-square w-full object-cover ${className}`}/>
+  const { width, height } = item.size ?? squareSize
+  if(item.design && rendered) return <img src={rendered} width={width} height={height} alt={item.headline||item.title} className={`h-auto w-full ${className}`}/>
   const layout=item.layout||0, color=/^#[a-f0-9]{3,8}$/i.test(item.color||'')?item.color:brand?.colors[0]||'#cb6877'
   const lines:string[]=[]; let line=''
   for(const word of (item.headline||item.title||'Your next idea.').replace(/\n/g,' ').split(/\s+/)){if((line+' '+word).length>(layout===1?11:18)&&line){lines.push(line);line=word}else line+=(line?' ':'')+word}if(line)lines.push(line)

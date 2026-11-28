@@ -45,7 +45,7 @@ const pipeline = [
   ['Concept', 'One idea, composition and art direction for each draft.'],
   ['Copy and layout', 'Words and an HTML/CSS layout built on your Brand DNA.'],
   ['Artwork', 'Your image model paints it. Brand colors by name, no text in the art.'],
-  ['Check', 'Local Chrome renders the square and measures contrast, margins and overlaps.'],
+  ['Check', 'Local Chrome renders the chosen format and measures contrast, margins and overlaps.'],
   ['Refine', 'A serious problem gets one more design pass. The higher score is kept.'],
 ] as const
 
@@ -67,7 +67,7 @@ function CopyCommands() {
 function Landing() {
   return <main id="main">
     <section className="hero hero--centred" id="hero" aria-labelledby="hero-heading"><div className="wrap"><div className="hero-text">
-      <div className="hero__c"><h1 id="hero-heading">AI creatives for<br />your brand.</h1><p className="hero__lead">Turn briefs into 1080 × 1080 creatives with your own models.</p><div className="btn-row"><a className="btn btn--primary" href="/app">Try Motif</a><a className="btn btn--secondary" href={repository}>Read source</a></div><ul className="hero-facts" aria-label="Motif at a glance"><li>Free and MIT licensed</li><li>Runs on your computer</li><li>No account</li></ul></div>
+      <div className="hero__c"><h1 id="hero-heading">AI creatives for<br />your brand.</h1><p className="hero__lead">Turn briefs into feed posts, Stories and ads with your own models.</p><div className="btn-row"><a className="btn btn--primary" href="/app">Try Motif</a><a className="btn btn--secondary" href={repository}>Read source</a></div><ul className="hero-facts" aria-label="Motif at a glance"><li>Free and MIT licensed</li><li>Runs on your computer</li><li>No account</li></ul></div>
       <div className="hero-art" data-visual="campaigns"><div className="campaign-grid">
         <a className="campaign-card m-zoom" href="/app" aria-label="Try Motif to create social posts"><img src={campaignOne} srcSet={`${campaignOne} 640w, ${campaignOneLarge} 1080w`} sizes={campaignSizes} alt="Motif campaign with orange poppy artwork and the words Give your ideas room" width="640" height="640" fetchPriority="high" /></a>
         <a className="campaign-card m-zoom" href="/app" aria-label="Try Motif to create ad creatives"><img src={campaignTwo} srcSet={`${campaignTwo} 640w, ${campaignTwoLarge} 1080w`} sizes={campaignSizes} alt="Motif campaign with cream typography and an orange poppy detail" width="640" height="640" /></a>
@@ -75,7 +75,7 @@ function Landing() {
       </div></div>
     </div></div></section>
     <section className="section how-section" id="how" aria-labelledby="how-heading"><div className="wrap">
-      <div className="section-head"><h2 id="how-heading">From brief to finished square.</h2><p>With a text and an image model connected, every draft runs these five steps. Offline templates skip them.</p></div>
+      <div className="section-head"><h2 id="how-heading">From brief to finished creative.</h2><p>With a text and an image model connected, every draft runs these five steps. Offline templates skip them.</p></div>
       <div className="how-grid">
         <ol className="pipeline">{pipeline.map(([title, text], index) => <li key={title}><span className="pipeline-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
         <div className="check-frame"><div className="check-visual" data-visual="check" role="img" aria-label="A Motif campaign marked with what the quality check measures: safe margins, text contrast and artwork"><img src={campaignTwo} srcSet={`${campaignTwo} 640w, ${campaignTwoLarge} 1080w`} sizes="(min-width: 1024px) 520px, 90vw" alt="" width="640" height="640" loading="lazy" decoding="async" /><span className="check-margin" aria-hidden="true" /><span className="check-tag check-tag--margin" aria-hidden="true">Safe margin</span><span className="check-tag check-tag--contrast" aria-hidden="true">Contrast</span><span className="check-tag check-tag--art" aria-hidden="true">Artwork</span></div></div>

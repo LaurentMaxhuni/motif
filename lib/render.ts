@@ -5,6 +5,8 @@ import { designDocument } from './design.ts';
 import { assessComposition, measureComposition, sampleBackgrounds } from './creative/audit.ts';
 import type { Audit } from './creative/audit.ts';
 
+import { squareSize } from '../src/lib/creative-size.ts';
+
 const hideText = '*,*::before,*::after{color:transparent!important;text-shadow:none!important;-webkit-text-stroke-color:transparent!important;text-decoration-color:transparent!important;caret-color:transparent!important}';
 
 /** Runs in the page. */
@@ -32,7 +34,7 @@ export function renderDesign(...[item,brand,signal]: [...Parameters<typeof desig
       browser=await chromium.launch({headless:true,executablePath,timeout:15000});
       signal?.throwIfAborted();
       signal?.addEventListener('abort', cancel, { once: true });
-      const context=await browser.newContext({viewport:{width:1080,height:1080},deviceScaleFactor:1,javaScriptEnabled:false,serviceWorkers:'block',acceptDownloads:false,reducedMotion:'reduce'});
+      const context=await browser.newContext({viewport:item.size ?? squareSize,deviceScaleFactor:1,javaScriptEnabled:false,serviceWorkers:'block',acceptDownloads:false,reducedMotion:'reduce'});
       await context.route('**/*',route=>route.abort());
       const page=await context.newPage();
       page.setDefaultTimeout(10000);

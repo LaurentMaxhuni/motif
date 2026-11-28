@@ -23,13 +23,13 @@ const brokenDesign = {
 test('skills are composed per workflow stage and content kind', () => {
   assert.equal(new Set(skills.map(skill => skill.id)).size, skills.length);
   const ids = (stage: Parameters<typeof skillsFor>[0], kind = 'Ad creative') => skillsFor(stage, { kind }).map(skill => skill.id);
-  assert.deepEqual(ids('concept'), ['creative-direction', 'advertising', 'graphic-design', 'color-and-light', 'brand-consistency', 'image-generation', 'channel-formats', 'human-voice']);
-  assert.deepEqual(ids('brief'), ['creative-direction', 'advertising', 'brand-consistency', 'channel-formats', 'human-voice']);
+  assert.deepEqual(ids('concept'), ['creative-direction', 'advertising', 'hallmark', 'taste-v2', 'graphic-design', 'color-and-light', 'brand-consistency', 'image-generation', 'channel-formats', 'human-voice']);
+  assert.deepEqual(ids('brief'), ['creative-direction', 'advertising', 'hallmark', 'brand-consistency', 'channel-formats', 'human-voice']);
   assert.deepEqual(ids('copy', 'Email'), ['advertising', 'brand-consistency', 'channel-formats', 'human-voice']);
-  assert.deepEqual(ids('layout'), ['creative-direction', 'advertising', 'graphic-design', 'layout-and-space', 'typography', 'color-and-light', 'brand-consistency', 'image-generation', 'channel-formats', 'accessibility', 'human-voice']);
+  assert.deepEqual(ids('layout'), ['creative-direction', 'advertising', 'hallmark', 'taste-v2', 'graphic-design', 'layout-and-space', 'typography', 'color-and-light', 'brand-consistency', 'image-generation', 'channel-formats', 'accessibility', 'human-voice']);
   assert.deepEqual(ids('layout', 'Email'), ids('layout'));
-  assert.deepEqual(ids('critique'), ['graphic-design', 'layout-and-space', 'typography', 'color-and-light', 'brand-consistency', 'channel-formats', 'accessibility', 'visual-critique']);
-  assert.deepEqual(ids('revision'), ['creative-direction', 'advertising', 'graphic-design', 'layout-and-space', 'typography', 'color-and-light', 'brand-consistency', 'channel-formats', 'accessibility', 'human-voice']);
+  assert.deepEqual(ids('critique'), ['taste-v2', 'graphic-design', 'layout-and-space', 'typography', 'color-and-light', 'brand-consistency', 'channel-formats', 'accessibility', 'visual-critique']);
+  assert.deepEqual(ids('revision'), ['creative-direction', 'advertising', 'taste-v2', 'graphic-design', 'layout-and-space', 'typography', 'color-and-light', 'brand-consistency', 'channel-formats', 'accessibility', 'human-voice']);
   assert.ok(!skills.some(skill => skill.id === 'art-direction'));
   assert.ok(ids('copy', 'Email').includes('human-voice'));
   assert.match(skillPrompt('copy', { kind: 'Email' }), /no em dashes/);
@@ -77,8 +77,9 @@ test('image prompts are art directed, provider bounded and never ask for text', 
   assert.match(prompt, /^Editorial still life of a stoneware bowl\. Art direction: Soft window light/);
   assert.match(prompt, /pink, deep green/);
   assert.match(prompt, /no text, letters, numbers, logos/);
-  const long = buildImagePrompt({ prompt: 'A detailed scene. '.repeat(300), artDirection: 'x'.repeat(500), brandColors: brand.colors, provider: 'cloudflare' });
+  const long = buildImagePrompt({ prompt: 'A detailed scene. '.repeat(300), artDirection: 'x'.repeat(500), brandColors: brand.colors, provider: 'cloudflare', size: { width: 1080, height: 1920 } });
   assert.ok(long.length <= 2048);
+  assert.match(long, /1080x1920 ad.*room to crop the sides/);
   assert.match(long, /no text, letters, numbers, logos/);
 });
 
@@ -116,6 +117,13 @@ test('audit enforces the skill minimums for type size and safe margins', () => {
     text({ role: 'cta', label: 'strong', rects: [{ x: 80, y: 900, w: 220, h: 36 }] }),
   ]));
   assert.ok(edge.issues.some(issue => issue.code === 'edge'));
+
+  const vertical = assessComposition({ ...measure([
+    text({ role: 'headline', fontSize: 120, rects: [{ x: 80, y: 320, w: 760, h: 130 }] }),
+    text({ role: 'cta', rects: [{ x: 80, y: 1500, w: 220, h: 36 }] }),
+  ]), height: 1920 });
+  assert.deepEqual(vertical.issues.map(issue => issue.code), ['overlay-margin']);
+  assert.ok(needsRefinement(vertical));
 });
 
 test('rendering audits real pixels: clean fixtures pass, broken layouts are diagnosed', async () => {

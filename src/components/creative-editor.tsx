@@ -14,6 +14,7 @@ import { AlertDialog,AlertDialogContent,AlertDialogHeader,AlertDialogTitle,Alert
 import { FieldSelect,FieldSelectItem } from '@/components/field-select'
 import { api,download,slug,localDateTime } from '@/lib/api'
 import { creativeError, missingCreativeProviders } from '@/lib/generation'
+import { sizeLabel, squareSize } from '@/lib/creative-size'
 import { channels,statuses,type Content,type CreativeReview } from '@/lib/types'
 import { useWorkspace } from '@/lib/workspace'
 import CreativePreview from './creative-preview'
@@ -115,7 +116,7 @@ function EditorSession({item,onClose,onRestoreFocus}:EditorProps){
         <div className="min-w-0 space-y-4 bg-muted/35 p-4 sm:p-6">
           <div className="overflow-hidden rounded-lg border bg-background"><CreativePreview item={draft} brand={brand}/></div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground">1080 × 1080 · {draft.source}</span>
+            <span className="text-xs text-muted-foreground">{sizeLabel(draft.size ?? squareSize)} · {draft.source}</span>
             <div className="flex flex-wrap gap-2" aria-label="Export formats" role="group">
               <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void exportCreative(true)}><Download/>PNG</Button>
               <Button size="sm" variant="outline" disabled={!!busy} onClick={() => void exportCreative(false)}>{draft.design ? 'HTML' : 'SVG'}</Button>

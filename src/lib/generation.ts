@@ -1,10 +1,13 @@
 import { imageModelLabel, textModelLabel, type Snapshot } from './types.ts'
+import type { CreativeSize } from './creative-size.ts'
 
 export interface GenerationRequest {
   kind: string
   mode: string
   brief: string
   count: number
+  channel?: string
+  size?: CreativeSize
   scheduledDates?: string[]
 }
 

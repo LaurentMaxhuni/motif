@@ -1,4 +1,4 @@
-import { kinds, textModelLabel } from '@/lib/types'
+import { channels, kinds, textModelLabel } from '@/lib/types'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { ArrowRight, CalendarDays, Loader2, Plus, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,22 @@ import { useWorkspace } from '@/lib/workspace'
 import { GenerationStatus } from '@/components/generation-status'
 import { PromptBuilder, creativeBriefLimit } from '@/components/prompt-builder'
 import { creativeError, missingCreativeProviders } from '@/lib/generation'
+import { CreativeSizeFields, defaultSizeSelection, selectedSize } from '@/components/creative-size-fields'
+import { validCreativeSize } from '@/lib/creative-size'
+
+const isSocial = (kind: string) => kind === 'Social post' || kind === 'Ad creative'
+
+function ChannelField({ id, value, onChange, disabled }: {
+  id: string; value: string; onChange: (value: string) => void; disabled: boolean
+}) {
+  return <div className="space-y-2">
+    <Label htmlFor={id}>Channel</Label>
+    <FieldSelect id={id} className="w-full" value={value} onValueChange={onChange} disabled={disabled}>
+      {channels.filter(channel => channel !== 'Email' && channel !== 'Blog').map(channel =>
+        <FieldSelectItem key={channel}>{channel}</FieldSelectItem>)}
+    </FieldSelect>
+  </div>
+}
 
 function submitBrief(event: KeyboardEvent<HTMLTextAreaElement>) {
   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
@@ -33,6 +49,10 @@ function ProviderSetup({ message, openSettings }: { message: string; openSetting
 export default function Studio(){
   const {brand,contents,data,generation,navigate,weekPlanRequested,clearWeekPlan}=useWorkspace()
   const [brief,setBrief]=useState(''),[kind,setKind]=useState<typeof kinds[number]>('Social post'),[count,setCount]=useState('1'),[pending,setPending]=useState(false),[error,setError]=useState(''),[query,setQuery]=useState(''),[filter,setFilter]=useState('All content'),[plan,setPlan]=useState(false),[planBrief,setPlanBrief]=useState(''),[planKind,setPlanKind]=useState('Social post'),[planMode,setPlanMode]=useState('hybrid')
+  const [canvas, setCanvas] = useState(defaultSizeSelection)
+  const [planCanvas, setPlanCanvas] = useState(defaultSizeSelection)
+  const [channel, setChannel] = useState('Instagram')
+  const [planChannel, setPlanChannel] = useState('Instagram')
   const { job } = generation
   const submittedJob = useRef<string | undefined>(undefined)
   // The brief text that started the tracked job; only that text is cleared when it completes.
@@ -82,6 +102,10 @@ export default function Studio(){
   async function generate(event: FormEvent, weekly = false) {
     event.preventDefault()
     if (busy || !brand || (weekly ? planSetup : setup)) return
+    const mode = weekly ? planMode : 'hybrid'
+    const targetKind = weekly ? planKind : kind
+    const size = mode === 'hybrid' ? selectedSize(weekly ? planCanvas : canvas) : undefined
+    if (size && !validCreativeSize(size)) return
     const scheduledDates = weekly ? Array.from({ length: 5 }, (_, index) => {
       const day = new Date()
       day.setDate(day.getDate() + index + 1)
@@ -90,9 +114,11 @@ export default function Studio(){
     }) : undefined
     const started = await run(() => generation.start({
       brief: weekly ? planBrief : brief,
-      kind: weekly ? planKind : kind,
+      kind: targetKind,
+      channel: isSocial(targetKind) ? weekly ? planChannel : channel : undefined,
       count: weekly ? 5 : Number(count),
-      mode: weekly ? planMode : 'hybrid',
+      mode,
+      size,
       scheduledDates,
     }))
     if (started) { submittedJob.current = started.id; submittedBrief.current = weekly ? undefined : brief }
@@ -161,12 +187,16 @@ export default function Studio(){
               </FieldSelect>
             </div>
           </div>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,24rem)]">
+            {isSocial(kind) && <ChannelField id="creative-channel-target" value={channel} onChange={setChannel} disabled={busy}/>}
+            <CreativeSizeFields id="creative-size" value={canvas} onChange={setCanvas} disabled={busy}/>
+          </div>
           <p className="text-xs text-muted-foreground">Start with one variation. Leave the brief blank to use your Brand DNA alone.</p>
           {!plan && pendingMessage && !generation.error && <p role="status" className="text-sm text-muted-foreground">{pendingMessage}</p>}
           {setup
             ? <ProviderSetup message={setup} openSettings={openSettings}/>
             : <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-              <Button type="submit" className="w-full sm:w-auto" disabled={busy || !brand} aria-keyshortcuts="Control+Enter Meta+Enter">
+              <Button type="submit" className="w-full sm:w-auto" disabled={busy || !brand || !validCreativeSize(selectedSize(canvas))} aria-keyshortcuts="Control+Enter Meta+Enter">
                 {busy ? <Loader2 className="motion-safe:animate-spin"/> : <Plus/>}{busy ? 'Creating…' : 'Create'}
               </Button>
               {!busy && <span className="hidden text-xs text-muted-foreground md:inline">Ctrl or Cmd + Enter</span>}
@@ -223,10 +253,12 @@ export default function Studio(){
               <FieldSelectItem value="template">Design templates</FieldSelectItem>
             </FieldSelect>
           </div>
+          {isSocial(planKind) && <ChannelField id="plan-channel" value={planChannel} onChange={setPlanChannel} disabled={busy}/>}
+          {planMode === 'hybrid' && <CreativeSizeFields id="plan-size" value={planCanvas} onChange={setPlanCanvas} disabled={busy}/>}
           {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
           {planSetup
             ? <ProviderSetup message={planSetup} openSettings={openSettings}/>
-            : <Button type="submit" disabled={busy} aria-keyshortcuts="Control+Enter Meta+Enter">
+            : <Button type="submit" disabled={busy || (planMode === 'hybrid' && !validCreativeSize(selectedSize(planCanvas)))} aria-keyshortcuts="Control+Enter Meta+Enter">
               {busy ? <Loader2 className="motion-safe:animate-spin"/> : <CalendarDays/>}{busy ? 'Creating…' : 'Create my week'}
             </Button>}
         </form>

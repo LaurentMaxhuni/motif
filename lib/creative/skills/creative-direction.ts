@@ -7,11 +7,7 @@ export const creativeDirection: Skill = {
   title: 'Creative direction',
   stages: ['brief', 'concept', 'layout', 'revision'],
   instructions: ({ stage }: SkillContext) => {
-    if (stage === 'layout') return `Execute the approved concept like the creative director of an independent agency.
-- Make every visual and verbal choice serve the approved idea. Cut anything that does not.
-- Prefer a single bold move over many small decorations: one striking crop, one unexpected scale shift, one visual metaphor, one confident color field.
-- Make it ownable: if a competitor could swap in their logo and run it unchanged, the idea is too generic. Use the brand's specific product, voice, place, craft or point of view.
-${cliches}`;
+    if (stage === 'layout') return 'Execute the chosen concept with one bold visual move. Use the brand’s actual product, voice, place or craft to make it recognizable.';
     if (stage === 'revision') return `Protect the approved concept like the creative director of an independent agency.
 - Preserve the insight, idea and composition unless the request genuinely requires a change.
 - Apply only the change the request asks for. Keep the brand's specific product, voice, place, craft and point of view.

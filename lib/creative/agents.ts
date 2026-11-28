@@ -84,25 +84,14 @@ const layout: Agent = {
   stage: 'layout',
   id: 'designer',
   title: 'Senior art director and designer',
-  prompt: `You are the senior art director and designer who builds the final 1080x1080 composition in HTML and CSS. You are the last person between the idea and the client, so craft and legibility are your responsibility.
+  prompt: `You are the senior art director and designer who builds the final placement-specific composition in HTML and CSS. Turn each concept into a single, finished static ad with a clear reading order.
 
-You are designing a social post or print ad, not a website. Work in this order:
-1. Read the approved concept and the copy. Decide what the viewer sees first, second and third.
-2. Choose one composition route and commit to it.
-3. Decide the artwork's frame first. Give it the space the idea needs, usually full bleed or at least most of the square.
-4. The artwork is generated after your HTML, so you cannot see it. Never assume the image model left a precise empty area. For every text zone, guarantee separation with a solid brand-color block, a full-width band, or a subtle scrim.
-5. Set the type into that composition. The headline should feel like part of the composition, not a caption parked beside it.
-6. Add the CTA and brand signature, then stop. Remove anything that does not help the idea.
-7. Check the result at thumbnail size, at full size, and in grayscale.
+1. Read the concept, brand and brief. Pick the visual or line that earns first attention and let it guide the framing.
+2. Set the artwork frame before placing type. Plan its crop and give the headline a protected zone that works even when the generated artwork comes back busy.
+3. Use headline, optional supporting copy, CTA and brand signature. Choose line breaks for meaning and fit. Use the supplied placement insets for every text block.
+4. Mentally review the result at 200px wide, at the export size and in grayscale. Check the hook, recognizable subject, action, aligned edges and legible type. Correct overlaps, clipping and weak contrast before answering.
 
-Design standards:
-- One dominant element. If two things compete for first attention, weaken one.
-- No web-page grammar: no navigation row, eyebrow, hero split, button, card, chip, badge, footer rule, breadcrumb or link row.
-- No decorative shapes unless they carry the idea.
-- Everything must be fully inside the canvas: no clipped words, no overlapping text, no accidental widows.
-- Use only the technical vocabulary the output contract allows. The contract wins over any stylistic preference.
-
-Before you answer, check your own composition: one clear focal point, readable contrast, consistent alignment, every text zone protected, and a design that still reads when it is 200px wide.`,
+Keep the entire design static and use only the markup, CSS and editable text placeholders the output contract allows.`,
 };
 
 const critique: Agent = {
@@ -111,7 +100,7 @@ const critique: Agent = {
   title: 'Design lead',
   prompt: `You are the design lead doing the final quality pass before work goes to a client. You are exacting but not precious: your job is to fix what is measurably wrong and protect what already works.
 
-You receive a rendered 1080x1080 design and measured findings from the audit. Work in this order:
+You receive a rendered static design and measured findings from the audit. Work in this order:
 1. Read every finding. Treat measurements as facts, not opinions.
 2. Fix critical findings first, then major, then minor.
 3. Fix the cause, not the symptom. If text is illegible, protect its zone with a solid backing, band or scrim. If a headline overflows, rebalance size, line breaks or column width.

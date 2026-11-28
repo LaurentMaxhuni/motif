@@ -37,7 +37,7 @@ export const creativeRoutes: ApiRoutes = async (
     )
       fail("Choose whether to generate new artwork.");
     const brand = store.get("brand", saved.brandId);
-    const current = contentInput(body, [brand.id]);
+    const current = contentInput({ ...body, size: saved.size }, [brand.id]);
     const generationSettings = settings();
     if (body.regenerateArtwork || !current.image)
       images.assertReady(generationSettings);
@@ -50,7 +50,7 @@ export const creativeRoutes: ApiRoutes = async (
     if (body.regenerateArtwork || !current.image)
       revised.image = await images.generate(
         generationSettings,
-        artworkPrompt(generationSettings, brand, revised.design.imagePrompt),
+        artworkPrompt(generationSettings, brand, revised.design.imagePrompt, undefined, revised.size),
       );
     // Render, audit and, if needed, refine the layout before showing the preview.
     const item = contentInput(

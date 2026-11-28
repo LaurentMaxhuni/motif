@@ -12,6 +12,9 @@ import { channelFormats } from './channel-formats.ts';
 import { accessibility } from './accessibility.ts';
 import { humanVoice } from './human-voice.ts';
 import { visualCritique } from './visual-critique.ts';
+import { hallmark } from './hallmark.ts';
+import { tasteV2 } from './taste-v2.ts';
+import { placementInstructions } from '../placement.ts';
 
 export type { Skill, SkillContext, SkillStage } from './types.ts';
 export { compositionArchetypes } from './graphic-design.ts';
@@ -20,6 +23,8 @@ export { compositionArchetypes } from './graphic-design.ts';
 export const skills: readonly Skill[] = [
   creativeDirection,
   advertising,
+  hallmark,
+  tasteV2,
   graphicDesign,
   layoutAndSpace,
   typography,
@@ -44,10 +49,12 @@ export function skillsFor(stage: SkillStage, context: SkillContext = {}) {
  */
 export function skillPrompt(stage: SkillStage, context: SkillContext = {}) {
   const scoped = { ...context, stage };
-  const sections = skillsFor(stage, scoped).map(skill => {
+  const applicable = skillsFor(stage, scoped);
+  const sections = applicable.map(skill => {
     const body = typeof skill.instructions === 'function' ? skill.instructions(scoped) : skill.instructions;
     return `## ${skill.title}\n${body.trim()}`;
   });
+  if (applicable.includes(graphicDesign)) sections.push(`## Placement and safe area\n${placementInstructions(context.size)}`);
   return `${agentPrompt(stage)}
 
 # Specialist skills

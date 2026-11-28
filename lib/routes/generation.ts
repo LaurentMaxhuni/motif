@@ -37,7 +37,7 @@ export const generationRoutes: ApiRoutes = async (app, { store, settings, images
       let item = draft;
       if (item.design) {
         onStage('artwork');
-        item.image = await images.generate(config, artworkPrompt(config, brand, item.design.imagePrompt, concepts?.[index]), undefined, signal);
+        item.image = await images.generate(config, artworkPrompt(config, brand, item.design.imagePrompt, concepts?.[index], item.size), undefined, signal);
         signal?.throwIfAborted();
         item = generated[index] = await finalizeCreative(item, { settings: config, brand, signal, concept: conceptLabel(concepts?.[index]), onStage });
         signal?.throwIfAborted();

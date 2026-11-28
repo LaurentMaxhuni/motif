@@ -1,3 +1,5 @@
+import { placement } from './placement.ts';
+
 /**
  * Visual quality audit for rendered compositions. Measurement runs inside the
  * headless browser that renders the design; scoring is pure and provider
@@ -25,7 +27,7 @@ export interface Audit { score: number; issues: AuditIssue[] }
 
 /** Runs in the page (serialised by Playwright); must stay self-contained. */
 export function measureComposition(tokens: Record<string, string>): CompositionMeasure {
-  const width = 1080, height = 1080;
+  const width = window.innerWidth, height = window.innerHeight;
   const clean = (value: string) => value.replace(/\s+/g, ' ').trim();
   const parseColor = (value: string): [number, number, number, number] | null => {
     const match = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+%?))?\s*\)/.exec(value);
@@ -115,6 +117,9 @@ const penalty: Record<Severity, number> = { critical: 30, major: 12, minor: 4 };
 
 /** Score a measured composition. `backgrounds[i]` are luminance samples behind `measure.texts[i]`. */
 export function assessComposition(measure: CompositionMeasure, backgrounds: number[][] = []): Audit {
+  const { width, height } = measure;
+  const { safe, scale, fullScreen } = placement(measure);
+  const minType = Math.round(24 * scale);
   const issues: AuditIssue[] = [];
   const add = (severity: Severity, code: string, message: string) => { if (!issues.some(issue => issue.code === code && issue.message === message)) issues.push({ severity, code, message }); };
   const visible = measure.texts.map((text, index) => ({ text, index })).filter(({ text }) => !text.hidden);
@@ -125,11 +130,17 @@ export function assessComposition(measure: CompositionMeasure, backgrounds: numb
   }
   for (const { text, index } of visible) {
     const outside = text.rects.some(r => r.x < -1 || r.y < -1 || r.x + r.w > measure.width + 1 || r.y + r.h > measure.height + 1);
-    if (outside) add('critical', 'off-canvas', `${named(text)} runs outside the 1080×1080 canvas.`);
+    if (outside) add('critical', 'off-canvas', `${named(text)} runs outside the ${width}×${height} canvas.`);
     else if (text.clipped) add('critical', 'clipped', `${named(text)} is cut off by its container.`);
-    const margin = Math.min(...text.rects.map(r => Math.min(r.x, r.y, measure.width - r.x - r.w, measure.height - r.y - r.h)));
-    if (!outside && margin < 64) add('major', 'edge', `${named(text)} sits ${Math.max(0, Math.round(margin))}px from the canvas edge; keep text at least 64px in.`);
-    if (text.fontSize < 24) add('major', 'tiny-text', `${named(text)} is set at ${Math.round(text.fontSize)}px; use at least 24px.`);
+    const withinSafeArea = text.rects.every(r => r.x >= safe.left && r.y >= safe.top
+      && r.x + r.w <= width - safe.right && r.y + r.h <= height - safe.bottom);
+    if (!outside && !withinSafeArea) {
+      const insets = fullScreen
+        ? `${safe.left}px left, ${safe.right}px right, ${safe.top}px top and ${safe.bottom}px bottom`
+        : `${safe.left}px from every edge`;
+      add('major', fullScreen ? 'overlay-margin' : 'edge', `${named(text)} enters the placement margin. Keep text at least ${insets}.`);
+    }
+    if (text.fontSize < minType) add('major', 'tiny-text', `${named(text)} is set at ${Math.round(text.fontSize)}px; use at least ${minType}px.`);
 
     const samples = backgrounds[index] || [];
     if (text.color && text.color[3] > 0.1 && samples.length >= 4) {
@@ -153,7 +164,7 @@ export function assessComposition(measure: CompositionMeasure, backgrounds: numb
   if (headline) {
     const others = visible.filter(({ text }) => text !== headline && text.role !== 'brand').map(({ text }) => text.fontSize);
     const next = Math.max(0, ...others);
-    if (headline.fontSize < 56) add('major', 'hierarchy', `The headline is only ${Math.round(headline.fontSize)}px; a 1080px ad headline needs roughly 72–160px to stop the scroll.`);
+    if (headline.fontSize < Math.round(56 * scale)) add('major', 'hierarchy', `The headline is only ${Math.round(headline.fontSize)}px; aim for ${Math.round(72 * scale)}–${Math.round(160 * scale)}px at this canvas size.`);
     else if (next && headline.fontSize < next * 1.5) add('major', 'hierarchy', `The headline (${Math.round(headline.fontSize)}px) is not dominant over other text (${Math.round(next)}px); aim for at least 2× the next size.`);
     const brand = visible.find(({ text }) => text.role === 'brand')?.text;
     if (brand && brand.fontSize > headline.fontSize) add('minor', 'brand-size', 'The brand name is larger than the headline; make it a secondary signature.');
@@ -168,7 +179,7 @@ export function assessComposition(measure: CompositionMeasure, backgrounds: numb
   const message = blocks.filter(text => ['headline', 'subhead', 'cta'].includes(text.role));
   const copy = message.length ? message : blocks.filter(text => text.role !== 'brand');
   const art = [...(measure.artwork || [])].sort((a, b) => b.w * b.h - a.w * a.h)[0];
-  if (copy.length && art && art.w < measure.width * 0.75) {
+  if (width <= height && copy.length && art && art.w < width * 0.75) {
     const text = bounds(copy.flatMap(t => t.rects));
     const separate = text.right <= art.x + 8 || text.left >= art.x + art.w - 8;
     if (separate) add('major', 'web-layout', 'Copy sits in its own column beside the artwork, like a website hero; integrate the type with the image (full-bleed artwork with type in its negative space, or type overlapping the subject).');
@@ -189,4 +200,5 @@ export function assessComposition(measure: CompositionMeasure, backgrounds: numb
 }
 
 /** Quality bar for automatic refinement before a design is shown. */
-export const needsRefinement = (audit: Audit) => audit.issues.some(issue => issue.severity === 'critical' || issue.code === 'web-layout') || audit.score < 70;
+export const needsRefinement = (audit: Audit) => audit.issues.some(issue => issue.severity === 'critical'
+  || issue.code === 'web-layout' || issue.code === 'overlay-margin') || audit.score < 70;

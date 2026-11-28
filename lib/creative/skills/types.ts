@@ -1,3 +1,5 @@
+import type { CreativeSize } from '../../../src/lib/creative-size.ts';
+
 /**
  * A skill is a focused block of professional craft knowledge that Motif injects
  * into model instructions for the workflow stages where it matters. Skills never
@@ -16,6 +18,7 @@ export interface SkillContext {
   stage?: SkillStage;
   kind?: string;
   channel?: string;
+  size?: CreativeSize;
 }
 
 export interface Skill {
@@ -33,7 +36,7 @@ const designStages = new Set<SkillStage>(['layout', 'critique', 'revision']);
 
 /**
  * Visual craft applies to visual content kinds and to every stage that edits a
- * rendered square. Email or blog copy stays verbal, but a hybrid Email design
+ * rendered creative. Email or blog copy stays verbal, but a hybrid Email design
  * still gets the visual rules it needs.
  */
 export const visualContext = ({ stage, kind }: SkillContext) =>
