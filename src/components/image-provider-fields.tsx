@@ -1,30 +1,125 @@
-import {useEffect,useRef,useState} from 'react'
-import {Search,ImagePlus,Loader2} from 'lucide-react'
-import {Button} from '@/components/ui/button'
-import {Input} from '@/components/ui/input'
-import {Label} from '@/components/ui/label'
-import {FieldSelect,FieldSelectItem} from '@/components/field-select'
-import {api} from '@/lib/api'
-import type {ImageProvider,Settings} from '@/lib/types'
+﻿import { useEffect, useRef, useState } from 'react'
+import { ImagePlus, Search } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { FieldSelect, FieldSelectItem } from '@/components/field-select'
+import { api } from '@/lib/api'
+import { imageGuides } from '@/lib/providers'
+import { GuideCard, ProviderStatus, providerError, type ProviderCheck } from '@/components/text-provider-fields'
+import type { ImageProvider, Settings } from '@/lib/types'
+import { imageModelRecommendations } from '@/lib/model-recommendations'
+import { ModelRecommendations } from '@/components/model-recommendations'
 
-export function ImageProviderFields({settings,onChange,credentialStatus={},disabled=false}:{settings:Settings;onChange:(value:Settings)=>void;credentialStatus?:Partial<Record<ImageProvider,boolean>>;disabled?:boolean}){
-  const provider=settings.imageProvider||'local',isCloud=provider==='cloudflare',isUnsloth=provider==='unsloth'
-  const [busy,setBusy]=useState(false),[models,setModels]=useState<string[]>([]),[status,setStatus]=useState(''),[failed,setFailed]=useState(false),[preview,setPreview]=useState('')
-  const alive=useRef(true),epoch=useRef(0)
-  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[])
-  useEffect(()=>{epoch.current++;setStatus('');setPreview('');setModels([])},[settings])
-  function change(key:keyof Settings,value:string){onChange({...settings,[key]:value})}
-  const credential=settings.imageCredentials?.[provider],hasKey=credentialStatus[provider]
-  function key(value:string|null){onChange({...settings,imageCredentials:{...settings.imageCredentials,[provider]:value}})}
-  async function run(test=false){
-    const sequence=epoch.current;setBusy(true);setFailed(false);setStatus('');setPreview('')
-    try{
-      if(test){const result=await api<{image:string}>('image/test','POST',settings);if(alive.current&&sequence===epoch.current){setPreview(result.image);setStatus('Test image received. Your settings and creations were not changed.')}}
-      else{const result=await api<{models:string[]}>('image/models','POST',settings);if(alive.current&&sequence===epoch.current){setModels(result.models);setStatus(result.models.length?`${result.models.length} model(s) found. Select an image model, then save settings.`:'Server reachable; no models returned. Load an image model in your server first.')}}
-    }catch(error){if(alive.current&&sequence===epoch.current){setFailed(true);setStatus((error as Error).message)}}finally{if(alive.current)setBusy(false)}
+export function ImageProviderFields({ settings, onChange, credentialStatus = {}, disabled = false }: {
+  settings: Settings; onChange: (value: Settings) => void; credentialStatus?: Partial<Record<ImageProvider, boolean>>; disabled?: boolean
+}) {
+  const provider = settings.imageProvider || 'local'
+  const isCloud = provider === 'cloudflare', isUnsloth = provider === 'unsloth'
+  const endpointKey = isUnsloth ? 'unslothImageEndpoint' : 'imageEndpoint'
+  const modelKey = isUnsloth ? 'unslothImageModel' : 'imageModel'
+  const endpoint = settings[endpointKey] || (isUnsloth ? 'http://127.0.0.1:8888/v1' : '')
+  const model = settings[modelKey] || ''
+  const account = settings.cloudflareAccountId || ''
+  const credential = settings.imageCredentials?.[provider], hasKey = credentialStatus[provider]
+  const [models, setModels] = useState<string[]>([])
+  const [discovery, setDiscovery] = useState<ProviderCheck | null>(null)
+  const [check, setCheck] = useState<ProviderCheck | null>(null)
+  const [preview, setPreview] = useState('')
+  const alive = useRef(true), epoch = useRef(0)
+  const busy = disabled || discovery?.state === 'checking' || check?.state === 'checking'
+
+  useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
+  useEffect(() => {
+    epoch.current++
+    setDiscovery(null); setCheck(null); setPreview(''); setModels([])
+  }, [provider, endpoint, account, credential, hasKey])
+  useEffect(() => { setCheck(null); setPreview('') }, [model])
+
+  function change(key: keyof Settings, value: string) { onChange({ ...settings, [key]: value }) }
+  function key(value: string | null) { onChange({ ...settings, imageCredentials: { ...settings.imageCredentials, [provider]: value } }) }
+
+  async function run(test = false) {
+    if (busy) return
+    const sequence = epoch.current
+    const update = test ? setCheck : setDiscovery
+    update({ state: 'checking', message: test ? 'Generating a sample image…' : 'Looking for image models…' })
+    if (test) setPreview('')
+    else setModels([])
+    try {
+      if (test) {
+        const result = await api<{ image: string }>('image/test', 'POST', settings)
+        if (!alive.current || sequence !== epoch.current) return
+        setPreview(result.image)
+        update({ state: 'ok', message: 'The provider returned a test image. Save settings to use it in your creatives.' })
+      } else {
+        const result = await api<{ models: string[] }>('image/models', 'POST', settings)
+        if (!alive.current || sequence !== epoch.current) return
+        setModels(result.models)
+        const count = result.models.length
+        update({ state: 'ok', message: count ? `${count} image ${count === 1 ? 'model' : 'models'} available.` : 'The app responded with no image models. Load one in the app, then check again.' })
+      }
+    } catch (error) {
+      if (!alive.current || sequence !== epoch.current) return
+      const fix = isCloud ? 'Check your account ID, token permissions and Workers AI allowance.'
+        : 'Make sure your image server is running. Check the address, model name and API key.'
+      update({ state: 'error', message: providerError(error, `The image provider couldn’t ${test ? 'make a test image' : 'list its models'}. ${fix}`) })
+    }
   }
-  const endpointKey=isUnsloth?'unslothImageEndpoint':'imageEndpoint',modelKey=isUnsloth?'unslothImageModel':'imageModel'
-  return <div className="space-y-4 border-t pt-5"><h3 className="font-medium">Image generation</h3><div className="space-y-2"><Label htmlFor="image-provider">Image AI provider</Label><FieldSelect id="image-provider" value={provider} disabled={disabled||busy} onValueChange={value=>onChange({...settings,imageProvider:value as ImageProvider})}><FieldSelectItem value="local">Custom local URL</FieldSelectItem><FieldSelectItem value="unsloth">Unsloth Studio</FieldSelectItem><FieldSelectItem value="cloudflare">Cloudflare Workers AI</FieldSelectItem></FieldSelect></div>{isCloud?<><p className="text-sm text-muted-foreground">FLUX.1 Schnell runs on Cloudflare, so your PC needs no image model. Image prompts are sent to Cloudflare. Free daily allocation is shared with your other Workers AI usage; limits and terms apply.</p><div className="space-y-2"><Label htmlFor="cloudflare-account">Cloudflare account ID</Label><Input id="cloudflare-account" value={settings.cloudflareAccountId||''} onChange={event=>change('cloudflareAccountId',event.target.value)} disabled={disabled||busy} required maxLength={32} placeholder="32-character account ID"/></div><p className="text-xs text-muted-foreground">Model: FLUX.1 Schnell · 4 steps. Use an API token with Workers AI access to this account.</p></>:<><p className="text-sm text-muted-foreground">{isUnsloth?'Load a text-to-image model in Unsloth Studio. Use its API base URL and a key from Settings → API.':'Connect an OpenAI-compatible image server on this computer. Include /v1 in its base URL. Standard ComfyUI workflows need a compatible adapter.'}</p><div className="space-y-2"><Label htmlFor={isUnsloth?'unsloth-image-endpoint':'image-endpoint'}>Base URL</Label><Input id={isUnsloth?'unsloth-image-endpoint':'image-endpoint'} type="url" required disabled={disabled||busy} value={settings[endpointKey]||(isUnsloth?'http://127.0.0.1:8888/v1':'')} onChange={event=>change(endpointKey,event.target.value)}/></div><div className="space-y-2"><Label htmlFor={isUnsloth?'unsloth-image-model':'image-model'}>Model ID</Label><Input id={isUnsloth?'unsloth-image-model':'image-model'} value={settings[modelKey]||''} disabled={disabled||busy} maxLength={200} onChange={event=>change(modelKey,event.target.value)} placeholder={isUnsloth?'Exact image model ID from Unsloth':''}/></div>{models.length>0&&<div className="space-y-2"><Label htmlFor="image-detected-model">Detected models</Label><FieldSelect id="image-detected-model" value={settings[modelKey]||''} disabled={disabled||busy} onValueChange={value=>change(modelKey,value)}>{models.map(model=><FieldSelectItem key={model} value={model}>{model}</FieldSelectItem>)}</FieldSelect><p className="text-xs text-muted-foreground">A server may list other model types too. Choose one that supports text-to-image.</p></div>}</>}
-  <div className="space-y-2"><Label htmlFor="image-api-key">{isCloud?'Cloudflare API token':isUnsloth?'Unsloth API key':'API key (optional)'}</Label><Input id="image-api-key" type="password" autoComplete="new-password" value={credential||''} disabled={disabled||busy} maxLength={4000} onChange={event=>key(event.target.value)} placeholder={hasKey?'Saved key · leave blank to keep':isUnsloth?'sk-unsloth-…':'Paste API key'}/>{hasKey&&credential!==null&&<Button type="button" variant="link" className="h-auto p-0" disabled={disabled||busy} onClick={()=>key(null)}>Remove saved key</Button>}<p className="text-xs text-muted-foreground">{credential===null?'Key will be removed when you save.':'Keys are encrypted locally and excluded from JSON backups. Blank keeps the saved key.'}</p></div>
-  <div className="flex flex-wrap gap-2">{!isCloud&&<Button type="button" variant="outline" disabled={disabled||busy} onClick={()=>void run()}><Search className="size-4"/>Detect image models</Button>}<Button type="button" variant="outline" disabled={disabled||busy} onClick={()=>void run(true)}>{busy?<Loader2 className="size-4 animate-spin"/>:<ImagePlus className="size-4"/>}Generate test image</Button></div><p className="text-xs text-muted-foreground">The test generates one image and may use provider quota. It uses the displayed settings without saving them.</p><p role={failed?'alert':'status'} className={failed?'text-sm text-destructive':'text-sm text-muted-foreground'}>{status}</p>{preview&&<img src={preview} alt="Image provider test result" className="max-h-64 w-auto rounded-lg border object-contain"/>}</div>
+
+  return <section className="space-y-4 border-t pt-5" aria-label="Artwork provider setup">
+    <div className="space-y-2">
+      <Label htmlFor="image-provider">Image AI</Label>
+      <FieldSelect id="image-provider" value={provider} disabled={busy} onValueChange={value => onChange({ ...settings, imageProvider: value as ImageProvider })}>
+        <FieldSelectItem value="cloudflare">{imageGuides.cloudflare.name}</FieldSelectItem>
+        <FieldSelectItem value="unsloth">{imageGuides.unsloth.name}</FieldSelectItem>
+        <FieldSelectItem value="local">{imageGuides.local.name}</FieldSelectItem>
+      </FieldSelect>
+      <p className="text-xs text-muted-foreground">Creates artwork for your campaigns.</p>
+    </div>
+    <GuideCard guide={imageGuides[provider]} summary={isCloud ? 'Makes images with FLUX.1 Schnell on Cloudflare Workers AI.' : undefined} />
+    <ModelRecommendations models={imageModelRecommendations(provider)} note={isCloud
+      ? 'Motif’s Cloudflare connection uses FLUX.1 Schnell. Balanced and Best quality picks need a compatible local image server.'
+      : 'Load the model in your image app and use its listed ID. Model support and memory requirements vary by server.'}/>
+    {isCloud ? <div className="space-y-2">
+      <Label htmlFor="cloudflare-account">Cloudflare account ID</Label>
+      <Input id="cloudflare-account" value={account} onChange={event => change('cloudflareAccountId', event.target.value)}
+        disabled={busy} required maxLength={32} placeholder="32 characters" />
+      <p className="text-xs text-muted-foreground">Image descriptions are sent to Cloudflare and use your Workers AI allowance.</p>
+    </div> : <>
+      <div className="space-y-2">
+        <Label htmlFor={isUnsloth ? 'unsloth-image-endpoint' : 'image-endpoint'}>Address</Label>
+        <Input id={isUnsloth ? 'unsloth-image-endpoint' : 'image-endpoint'} type="url" required disabled={busy}
+          value={endpoint} onChange={event => change(endpointKey, event.target.value)} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={isUnsloth ? 'unsloth-image-model' : 'image-model'}>Model</Label>
+        <Input id={isUnsloth ? 'unsloth-image-model' : 'image-model'} value={model} disabled={busy} maxLength={200}
+          onChange={event => change(modelKey, event.target.value)} placeholder="Exact image model name" />
+      </div>
+      {models.length > 0 && <div className="space-y-2">
+        <Label htmlFor="image-detected-model">Models found</Label>
+        <FieldSelect id="image-detected-model" value={model} disabled={busy} onValueChange={value => change(modelKey, value)}>
+          {models.map(id => <FieldSelectItem key={id} value={id}>{id}</FieldSelectItem>)}
+        </FieldSelect>
+        <p className="text-xs text-muted-foreground">Choose a model that makes images from text.</p>
+      </div>}
+    </>}
+    <div className="space-y-2">
+      <Label htmlFor="image-api-key">{isCloud ? 'Cloudflare API token' : isUnsloth ? 'Unsloth API key' : 'API key (optional)'}</Label>
+      <Input id="image-api-key" type="password" autoComplete="new-password" value={credential || ''} disabled={busy}
+        maxLength={4000} onChange={event => key(event.target.value)} placeholder={hasKey ? 'Leave blank to keep saved key' : 'Paste API key'} />
+      {hasKey && credential !== null && <Button type="button" variant="link" className="h-auto p-0" disabled={busy}
+        onClick={() => key(null)}>Remove saved key</Button>}
+      <p className="text-xs text-muted-foreground">{credential === null ? 'Key will be removed when you save.' : 'Motif encrypts saved keys on this computer and leaves them out of backups.'}</p>
+    </div>
+    <div className="flex flex-wrap gap-2">
+      {!isCloud && <Button type="button" variant="outline" disabled={busy} onClick={() => void run()}><Search />Find models</Button>}
+      <Button type="button" variant="outline" disabled={busy} onClick={() => void run(true)}><ImagePlus />Make a test image</Button>
+    </div>
+    <p className="text-xs text-muted-foreground">A test uses the settings shown here. It may count toward your allowance.</p>
+    <ProviderStatus result={discovery} />
+    <ProviderStatus result={check} />
+    {preview && <img src={preview} alt="Image provider test result" className="max-h-64 max-w-full rounded-lg border object-contain" />}
+  </section>
 }

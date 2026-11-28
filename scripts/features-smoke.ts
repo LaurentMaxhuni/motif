@@ -35,15 +35,21 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(15000);
 const failures=[];
 async function navigate(name){
-  const button=page.getByRole('button',{name,exact:true});
-  if(!await button.isVisible())await page.getByRole('button',{name:'Toggle Sidebar',exact:true}).click();
+  const toggle = page.getByRole('button',{name:'Toggle Sidebar',exact:true});
+  const dialog = page.getByRole('dialog',{name:'Sidebar',exact:true});
+  if (await page.evaluate(() => matchMedia('(min-width: 768px)').matches)) {
+    const sidebar = page.locator('[data-slot="sidebar"][data-collapsible]');
+    if (await sidebar.getAttribute('data-state') === 'collapsed') await toggle.click();
+  } else if (!await dialog.isVisible()) {
+    await toggle.click();
+  }
   await page.getByRole('button',{name,exact:true}).click();
-  await page.getByRole('dialog',{name:'Sidebar',exact:true}).waitFor({state:'hidden'});
+  await dialog.waitFor({state:'hidden'});
 }
 async function noOverflow(){if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))failures.push(await page.evaluate(()=>({issue:'page overflows viewport',width:innerWidth,scrollWidth:document.documentElement.scrollWidth,elements:[...document.querySelectorAll('main *')].filter(el=>el.getBoundingClientRect().right>innerWidth).slice(0,8).map(el=>({tag:el.tagName,text:el.textContent.slice(0,100),className:el.className}))})));}
 try{
-  await page.goto(origin);
-  await page.getByRole('heading',{name:'Make it unmistakably yours.',exact:true}).waitFor();
+  await page.goto(origin+'/app');
+  await page.getByRole('heading',{name:'Posts and ads that look like you made them.',exact:true}).waitFor();
   const artwork = page.getByRole('img', { name: /Cobalt ceramic mug/ });
   await artwork.evaluate((image: HTMLImageElement) => image.decode());
   await page.evaluate(() => document.fonts.ready);
@@ -73,13 +79,13 @@ try{
   assert.equal(store.all('brand').length,0);
   await page.getByLabel('Business name',{exact:true}).fill('Northline');await page.getByLabel('Public website',{exact:true}).fill(site);await page.getByRole('button',{name:'Analyze website',exact:true}).click();await page.getByRole('heading',{name:'Make this brand your own.',exact:true}).waitFor();assert.equal(store.all('brand').length,0);
   assert.ok(await page.getByLabel('Your story',{exact:true}).inputValue());await page.getByText('Visual Identity',{exact:false}).first().waitFor();
-  await page.getByRole('button',{name:'Make this my Brand DNA',exact:false}).click();await page.getByRole('heading',{name:'Northline has a home.',exact:true}).waitFor();await page.getByRole('button',{name:'Create my first campaign',exact:false}).click();
+  await page.getByRole('button',{name:'Make this my Brand DNA',exact:false}).click();await page.getByRole('heading',{name:'Northline has a home.',exact:true}).waitFor();await page.getByRole('button',{name:/^(Create my first campaign|Open creative studio)/}).click();
   assert.equal(store.all('brand').length,1);assert.equal(store.all('brand')[0].analysis.pages.length,3);assert.equal(store.all('workspace')[0].onboardingCompleted,true);
-  await page.getByRole('button',{name:/Theme:/}).click();await page.getByRole('menuitem',{name:'Dark',exact:true}).click();await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');await page.reload();await page.getByRole('heading',{name:'What will you create next?'}).waitFor();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await page.screenshot({path:'output/playwright/studio-dark.png',fullPage:true});
+  await page.getByRole('button',{name:/Theme:/}).click();await page.getByRole('menuitem',{name:'Dark',exact:true}).click();await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');await page.reload();await page.getByRole('heading',{name:'New creative'}).waitFor();assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');await page.screenshot({path:'output/playwright/studio-dark.png',fullPage:true});
   const fixtureBrand=store.all('brand')[0];for(const item of templates(fixtureBrand,'Social post','Connector fixture',3))store.save('content',{...item,brandId:fixtureBrand.id,status:'Draft',notes:'',scheduledAt:''});await page.reload();await page.getByTestId('content-card').nth(2).waitFor();await page.getByRole('button',{name:/^Edit /}).first().click();await selectChoice(page,page.getByLabel('Status',{exact:true}),'Approved');await selectChoice(page,page.getByLabel('Channel',{exact:true}),'Facebook');const today=new Date();await page.getByLabel('Calendar date & time',{exact:true}).fill(`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}T12:00`);await page.screenshot({path:'output/playwright/editor-dark.png',fullPage:true});await page.getByRole('button',{name:'Save creation',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});
   await navigate('Brand DNA');await page.getByRole('button',{name:'Company',exact:true}).click();await page.screenshot({path:'output/playwright/brand-dna-dark.png',fullPage:true});
   await navigate('Connections');await page.getByRole('button',{name:'Connect Buffer',exact:true}).click();await page.getByLabel('API key',{exact:true}).fill('fixture-connector-secret');await page.getByLabel('Organization ID',{exact:true}).fill('fixture-org');await page.getByRole('button',{name:'Save connection',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(providerCalls.length,0);
-  await page.getByRole('button',{name:'Test & load channels',exact:true}).click();await page.getByText('1 channel(s) found.',{exact:true}).waitFor();await page.getByRole('button',{name:'Send content',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Send draft to platform',exact:true}).isDisabled(),true);await page.getByRole('checkbox',{name:'I reviewed this saved creation and destination. Send it to this external platform.',exact:true}).check();await page.getByRole('button',{name:'Send draft to platform',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});await page.getByText('fixture-post',{exact:false}).waitFor();assert.equal(providerCalls.filter(r=>r.body.query.includes('createPost')).length,1);await page.screenshot({path:'output/playwright/connections-dark.png',fullPage:true});
+  await page.getByRole('button',{name:'Test & load channels',exact:true}).click();await page.getByText('1 channel found. You can choose a destination when you send content.',{exact:true}).waitFor();await page.getByRole('button',{name:'Send content',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Send draft to platform',exact:true}).isDisabled(),true);await page.getByRole('checkbox',{name:'I reviewed this saved creation and destination. Send it to this external platform.',exact:true}).check();await page.getByRole('button',{name:'Send draft to platform',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});await page.getByText('fixture-post',{exact:false}).waitFor();assert.equal(providerCalls.filter(r=>r.body.query.includes('createPost')).length,1);await page.screenshot({path:'output/playwright/connections-dark.png',fullPage:true});
   await page.getByRole('button',{name:'Send content',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Send draft to platform',exact:true}).isDisabled(),true);await page.getByRole('checkbox',{name:'I reviewed this saved creation and destination. Send it to this external platform.',exact:true}).check();await page.getByRole('button',{name:'Send draft to platform',exact:true}).click();await page.getByRole('dialog').waitFor({state:'hidden'});assert.equal(providerCalls.filter(r=>r.body.query.includes('createPost')).length,1);
   await page.getByRole('button',{name:'Send content',exact:true}).click();const approved=store.all('content').find(c=>c.status==='Approved');store.save('content',{...approved,body:'Changed in another tab after review.'},approved.id,approved.version);await page.getByRole('checkbox',{name:'I reviewed this saved creation and destination. Send it to this external platform.',exact:true}).check();await page.getByRole('button',{name:'Send draft to platform',exact:true}).click();await page.getByText('Content or connection changed since review. Reload and review before sending.',{exact:true}).waitFor();assert.equal(providerCalls.filter(r=>r.body.query.includes('createPost')).length,1);await page.getByRole('button',{name:'Close',exact:true}).click();
   const existing = store.get('content', approved.id);
@@ -92,7 +98,7 @@ try{
   await page.getByRole('button', { name: 'Save connection', exact: true }).click();
   const zernio = page.locator('[data-slot="card"]').filter({ has: page.getByRole('heading', { name: 'Zernio fixture', exact: true }) });
   await zernio.getByRole('button', { name: 'Test & load channels', exact: true }).click();
-  await zernio.getByText(/1 channel\(s\)/).waitFor();
+  await zernio.getByText(/1 channel found/).waitFor();
   await zernio.getByRole('button', { name: 'Send content', exact: true }).click();
   const sendDialog = page.getByRole('dialog', { name: 'Send to Zernio' });
   const attach = sendDialog.getByRole('checkbox', { name: 'Attach saved artwork' });

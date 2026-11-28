@@ -4,6 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+    --workspace-font: "Segoe UI", system-ui, sans-serif;
     --sidebar: hsl(0 0% 98%);
     --sidebar-foreground: hsl(240 5.3% 26.1%);
     --sidebar-primary: hsl(240 5.9% 10%);
@@ -70,7 +71,7 @@
   --input: oklch(0.93 0.003 286); --ring: oklch(0.55 0.01 286); --radius: 0.625rem;
   --sidebar: oklch(0.98 0.001 286); --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary); --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent); --sidebar-accent-foreground: var(--foreground);
+  --sidebar-accent: oklch(0.935 0.018 286); --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border); --sidebar-ring: var(--ring);
 }
 .dark {
@@ -85,12 +86,12 @@
   --input: oklch(1 0 0 / 11%); --ring: oklch(0.72 0.01 286);
   --sidebar: oklch(0.19 0.005 286); --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary); --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: var(--accent); --sidebar-accent-foreground: var(--foreground);
+  --sidebar-accent: oklch(0.29 0.025 286); --sidebar-accent-foreground: var(--foreground);
   --sidebar-border: var(--border); --sidebar-ring: var(--ring);
 }
 @layer base {
   * { @apply border-border outline-ring/50; }
-  body { @apply bg-background text-foreground; font-family: "Inter", "Segoe UI", system-ui, sans-serif; font-size: 14px; -webkit-font-smoothing: antialiased; }
+  body { @apply bg-background text-foreground; font-family: var(--workspace-font); font-size: 14px; -webkit-font-smoothing: antialiased; }
   button, [role="button"] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   input, textarea, select { font-size: 14px; }

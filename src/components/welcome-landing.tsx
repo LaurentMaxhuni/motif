@@ -6,8 +6,8 @@ import campaignArt from '@/assets/motif-campaign.webp'
 import './welcome-landing.css'
 
 const steps = [
-  { title: 'Find your voice', description: 'Use your website or write your own Brand DNA. Review the details before saving.' },
-  { title: 'Make a campaign', description: 'Turn a brief into on-brand copy and artwork with your chosen models.' },
+  { title: 'Add your brand', description: 'Use your website or write your own Brand DNA. Review the details before saving.' },
+  { title: 'Make a campaign', description: 'Start with a template or use your own AI providers.' },
   { title: 'Make it yours', description: 'Revise, compare saved versions, and export the creative when it’s ready.' },
 ]
 
@@ -23,9 +23,9 @@ export function WelcomeLanding({ children }: { children: ReactNode }) {
 
     <section className="welcome-hero" aria-labelledby="welcome-title">
       <div className="welcome-intro">
-        <p className="welcome-eyebrow">Your local creative studio</p>
-        <h1 id="welcome-title">Make it <em>unmistakably</em> yours.</h1>
-        <p className="welcome-lede">Give your brand a voice, then make the campaign only you could make. Research, create, and review from one local workspace.</p>
+        <p className="welcome-eyebrow">Creative studio on your computer</p>
+        <h1 id="welcome-title">Posts and ads that look like <em>you</em> made them.</h1>
+        <p className="welcome-lede">Add your business details to make posts, ads and emails you can edit and export. If you have a website, Motif can use it to suggest a starting point.</p>
         <a className="welcome-cta" href="#brand-setup">Set up my brand <ArrowDown aria-hidden="true" /></a>
       </div>
       <figure className="welcome-figure">
@@ -35,6 +35,14 @@ export function WelcomeLanding({ children }: { children: ReactNode }) {
         </div>
         <figcaption><span>Form &amp; Field</span><span>Example campaign</span></figcaption>
       </figure>
+    </section>
+
+    <section className="welcome-setup" id="brand-setup" tabIndex={-1} aria-labelledby="welcome-setup-title">
+      <div>
+        <h2 id="welcome-setup-title">Set up your brand</h2>
+        <p>Save the basics once and use them across your campaigns.</p>
+      </div>
+      {children}
     </section>
 
     <section className="welcome-process" id="how-motif-works" tabIndex={-1} aria-labelledby="welcome-process-title">
@@ -47,12 +55,5 @@ export function WelcomeLanding({ children }: { children: ReactNode }) {
       </ol>
     </section>
 
-    <section className="welcome-setup" id="brand-setup" tabIndex={-1} aria-labelledby="welcome-setup-title">
-      <div>
-        <h2 id="welcome-setup-title">Start with your brand.</h2>
-        <p>Bring a public website to research, or enter your brand details yourself.</p>
-      </div>
-      {children}
-    </section>
   </div>
 }

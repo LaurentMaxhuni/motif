@@ -2,6 +2,8 @@ import * as cheerio from 'cheerio';
 import { parse, walk, generate } from 'css-tree';
 import type { Brand, Content } from '../src/lib/types.ts';
 
+import { squareSize } from '../src/lib/creative-size.ts';
+
 const tags=new Set('div main section header footer span h1 h2 h3 p small strong em b i br img ul ol li'.split(' '));
 function invalid(message: string): never { throw Object.assign(new Error(message),{status:400}); }
 const bounded=(value: unknown,max: number,name: string)=>{if(typeof value!=='string'||!value.trim()||value.length>max)invalid(`${name} must contain 1–${max} characters.`);return value.trim();};
@@ -42,8 +44,9 @@ export function designInput(value){
   return {html:cleanHTML,css:generate(ast).replace(/</g,'\\3c '),imagePrompt};
 }
 
-export function designDocument(item: Pick<Content, 'design' | 'headline' | 'cta' | 'subhead' | 'image' | 'title'>, brand: Pick<Brand, 'name'>){
+export function designDocument(item: Pick<Content, 'design' | 'headline' | 'cta' | 'subhead' | 'image' | 'title' | 'size'>, brand: Pick<Brand, 'name'>){
   const design=designInput(item.design);
+  const { width, height } = item.size ?? squareSize;
   const $=cheerio.load(design.html,null,false);
   // Replace placeholders only in text nodes, never interpolate user text into attributes or CSS.
   const tokens={headline:item.headline,brand:brand.name,cta:item.cta,subhead:item.subhead||''};
@@ -54,11 +57,11 @@ export function designDocument(item: Pick<Content, 'design' | 'headline' | 'cta'
   replace($.root()[0]);
   $('img').attr('src',item.image||'').attr('alt','Generated campaign artwork');
   const csp="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src 'none'; base-uri 'none'; form-action 'none'; script-src 'none'";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1080"><meta http-equiv="Content-Security-Policy" content="${csp}"><title>${escape(item.title)}</title><style>${design.css}\nhtml,body{margin:0!important;width:1080px!important;height:1080px!important;overflow:hidden!important}*{box-sizing:border-box}img{max-width:100%}</style></head><body>${$.html()}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=${width}"><meta http-equiv="Content-Security-Policy" content="${csp}"><title>${escape(item.title)}</title><style>${design.css}\nhtml,body{margin:0!important;width:${width}px!important;height:${height}px!important;overflow:hidden!important}*{box-sizing:border-box}img{max-width:100%}</style></head><body>${$.html()}</body></html>`;
 }
 
 export const designInstructions=`For each item also return subhead (max 160 characters) and design: {html, css, imagePrompt}.
-Design a distinctive complete 1080x1080 static ad using HTML and CSS, not one of a few preset layouts. Use brand colors and art direction. Typography and copy must be HTML text over/alongside the artwork, never baked into the image.
+Design a distinctive static social image at the exact canvas size given above. Make the outer composition fill that canvas. Use brand colors and art direction. Keep copy and typography as editable HTML separate from the artwork.
 HTML is a fragment using only div, main, section, header, footer, span, h1, h2, h3, p, small, strong, em, b, i, br, img, ul, ol, li. Attributes: class/id (simple letters, digits, spaces, hyphens and underscores); images may also have alt and must use data-asset="artwork". No src, inline styles, scripts, SVG, links, forms, embedded documents, URLs, or event handlers.
-Use the literal text placeholders {{brand}}, {{headline}}, {{cta}} in appropriate text nodes, and optionally {{subhead}}. Include one img data-asset="artwork". Use CSS grid/flex/absolute positioning, gradients, shapes, and system fonts. Keep typography readable, all text inside the square, and the main headline under 8 words. No CSS at-rules, url(), custom fonts, animation, or network assets.
+Use the literal text placeholders {{brand}}, {{headline}}, {{cta}} in appropriate text nodes, and optionally {{subhead}}. Add no other text: no eyebrows, labels, taglines, navigation, card captions or footer links. Include one img data-asset="artwork". Use CSS grid/flex/absolute positioning, gradients, shapes, and system fonts. Keep typography readable, all text inside the placement?s safe area, and the main headline at most 8 words. No CSS at-rules, url(), custom fonts, animation, or network assets.
 imagePrompt must describe image-model artwork, subject, environment, lighting, framing, and negative space fitting this composition. No lettering, logos, UI or text in the artwork. Do not imply that generated products are exact representations of a supplied product photo. Avoid invented product details.`;

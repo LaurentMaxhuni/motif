@@ -1,11 +1,11 @@
 import type { AddressInfo } from 'node:net';
-import { selectChoice } from './browser-helpers.ts'
+import { selectChoice, typeTextModel } from './browser-helpers.ts'
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createApp } from '../server.ts';
 import http from 'node:http';
-import { fixtureDesign,fixturePNG } from '../test/fixtures.ts';
+import {fixtureConcepts, fixtureDesign,fixturePNG } from '../test/fixtures.ts';
 
 mkdirSync('output/playwright',{recursive:true});
 const {server,store}=createApp({database:':memory:',seed:true});
@@ -22,6 +22,8 @@ const modelServer=http.createServer(async(req,res)=>{
     if(pauseArtwork)await new Promise<void>(resolve=>{releaseArtwork=resolve;});
     return res.end(JSON.stringify({data:[{b64_json:fixturePNG().toString('base64')}]}));
   }
+  // Model discovery (GET /v1/models) carries no chat messages.
+  if(!Array.isArray(body.messages))return res.end(JSON.stringify({object:'list',data:[{id:'fixture-text',object:'model'},{id:'fixture-image',object:'model'}]}));
   // Plain assistant prompts can themselves look like JSON; classify by the API contract.
   if(body.response_format?.type!=='json_object'){
     const prompt=body.messages.at(-1).content;chatRequests.push(body.messages);
@@ -30,6 +32,8 @@ const modelServer=http.createServer(async(req,res)=>{
     return res.end(JSON.stringify({choices:[{message:{content:`Fixture advice: ${prompt}`}}]}));
   }
   const input=JSON.parse(body.messages.at(-1).content);
+  if(input.task==='creative-plan')return res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({concepts:fixtureConcepts(input.count)})}}]}));
+  if(input.task==='creative-brief')return res.end(JSON.stringify({choices:[{message:{content:JSON.stringify({brief:'Goal: bring returning customers back.\nAudience: '+(input.audience||'regulars')})}}]}));
   if(input.instruction==='fail')return res.end(JSON.stringify({choices:[{message:{content:'invalid JSON'}}]}));
   if(input.instruction==='delay')await new Promise(r=>releaseRevision=r);
   const item={title:input.current?.title||'AI campaign',headline:input.instruction?'A new perspective.':'Make everyday matter.',subhead:'A little intention goes a long way.',body:'A saved caption with <script>literal text</script>.',cta:'Explore the collection',design:{...fixtureDesign,css:fixtureDesign.css+(input.instruction?'.ad{background:#ebe1f0}':'')}};
@@ -48,7 +52,31 @@ await page.addInitScript(()=>document.addEventListener('securitypolicyviolation'
 page.on('request',req=>{if(!req.url().startsWith(origin)&&!req.url().startsWith('data:')&&!req.url().startsWith('blob:'))external.push(req.url());});
 const revise=async instruction=>{await page.getByLabel('Describe your changes').fill(instruction);await page.getByRole('button',{name:'Revise with AI',exact:true}).click();};
 try{
-  await page.goto(origin);await page.getByRole('heading',{name:'What will you create next?'}).waitFor();
+  await page.goto(origin+'/app');await page.getByRole('heading',{name:'New creative'}).waitFor();
+  const creativeBrief = page.getByRole('textbox', { name: 'Creative brief' });
+  const openBuilder = page.getByRole('button', { name: 'Help me write a brief' });
+  const builder = page.getByRole('dialog', { name: 'Write a brief' });
+  await creativeBrief.fill('Keep the summer color palette.');
+  await openBuilder.click();
+  assert.equal(await builder.getByRole('button', { name: 'Use this brief' }).isDisabled(), true);
+  await selectChoice(page, builder.getByRole('combobox', { name: 'Content type' }), 'Email');
+  // Before a writing AI is connected the builder writes the brief from the fields.
+  assert.equal(await builder.getByRole('button', { name: 'Write it with AI' }).count(), 0);
+  await builder.getByLabel(/What is it about/).fill('Summer collection');
+  await builder.getByLabel('Who is it for? (optional)').fill('Returning customers');
+  await builder.getByRole('button', { name: 'Use this brief' }).click();
+  await builder.waitFor({ state: 'hidden' });
+  assert.match(await creativeBrief.inputValue(), /^Keep the summer color palette\.\n\nCreate an email about Summer collection\./);
+  assert.match(await creativeBrief.inputValue(), /Audience: Returning customers/);
+  assert.equal(await page.getByRole('combobox', { name: 'Content type' }).textContent(), 'Email');
+  await openBuilder.click();
+  await builder.getByLabel(/What is it about/).fill('An abandoned draft');
+  await page.keyboard.press('Escape');
+  await builder.waitFor({ state: 'hidden' });
+  assert.doesNotMatch(await creativeBrief.inputValue(), /abandoned draft/);
+  await creativeBrief.fill('');
+  await selectChoice(page, page.getByRole('combobox', { name: 'Content type' }), 'Social post');
+  checks.push('AI brief builder drafts an editable brief and preserves existing text');
   assert.equal(await page.locator('.content-card').count(),4);
   const legacyCard=page.locator('.content-card').filter({has:page.locator('.preview-button svg')}).first();
   const dimensions=await legacyCard.evaluate(card=>{const button=card.querySelector('.preview-button').getBoundingClientRect(),svg=card.querySelector('svg').getBoundingClientRect();return {button:button.width,width:svg.width,height:svg.height};});
@@ -61,14 +89,21 @@ try{
   const legacyBytes=readFileSync('output/playwright/legacy-export.png');assert.equal(legacyBytes.readUInt32BE(16),1080);assert.equal(legacyBytes.readUInt32BE(20),1080);checks.push('legacy SVG and 1080x1080 PNG exports');
   await page.getByRole('button',{name:'Close',exact:true}).click();
   assert.equal(await page.getByRole('combobox',{name:'Number of variations'}).textContent(),'1 variation');checks.push('full AI creation defaults');
-  await page.getByRole('button',{name:'Create content',exact:true}).click();await page.getByText(/Choose an image model/).waitFor();assert.equal(store.all('content').length,4);checks.push('missing models show errors without template fallback');
+  await page.getByText('Set up a text provider and an image provider to create drafts.',{exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Create',exact:true}).count(),0);assert.equal(store.all('content').length,4);checks.push('missing models block creation with a setup prompt and no template fallback');
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   for(const name of ['textEndpoint','imageEndpoint'])await page.locator(`#${name.replace('Endpoint','-endpoint')}`).fill(modelOrigin);
-  await page.locator('#text-model').fill('fixture-text');await page.locator('#image-model').fill('fixture-image');await page.getByRole('button',{name:'Save settings',exact:true}).click();
+  await typeTextModel(page,'fixture-text');await page.locator('#image-model').fill('fixture-image');await page.getByRole('button',{name:'Save settings',exact:true}).click();
+  await page.getByText('AI settings saved.',{exact:true}).last().waitFor();
+  await page.getByRole('button',{name:'Creative studio',exact:true}).click();
+  await page.getByRole('button',{name:'Help me write a brief'}).click();
+  await page.getByRole('dialog',{name:'Write a brief'}).getByRole('button',{name:'Write it with AI'}).click();
+  await page.getByLabel('Your brief').waitFor();assert.match(await page.getByLabel('Your brief').inputValue(),/^Goal: bring returning customers back\./);
+  await page.getByRole('button',{name:'Use this brief'}).click();assert.match(await page.getByRole('textbox',{name:'Creative brief'}).inputValue(),/Goal: bring returning customers back/);
+  await page.getByRole('textbox',{name:'Creative brief'}).fill('');checks.push('AI brief builder drafts an editable brief once a writing AI is connected');
   await page.getByRole('button',{name:'Creative studio',exact:true}).click();
   pauseArtwork=true;
   await page.locator('#brief').fill('A thoughtful product launch');
-  await page.getByRole('button',{name:'Create content',exact:true}).click();
+  await page.getByRole('button',{name:'Create',exact:true}).click();
   await page.getByText(/Generating artwork for draft 1/).waitFor();
   await page.getByRole('button',{name:'Calendar',exact:true}).click();
   await page.getByRole('heading',{name:'Content calendar',exact:true}).waitFor();
@@ -76,13 +111,13 @@ try{
   const progressLink=page.getByRole('button',{name:'Artwork for draft 1 of 1. Open Creative studio',exact:true});
   await progressLink.waitFor();
   assert.equal(await progressLink.innerText(),'Artwork 1/1');
-  assert.ok(await page.locator('header').evaluate(header=>header.scrollWidth<=header.clientWidth));
+  assert.ok(await page.locator('header').first().evaluate(header=>header.scrollWidth<=header.clientWidth));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow at 320px');
   await progressLink.click();
   await page.setViewportSize({width:1440,height:1000});
   await page.reload();
   await page.getByText(/Generating artwork for draft 1/).waitFor();
   await page.getByRole('button',{name:'Cancel generation',exact:true}).click();
-  await page.getByText('Generation cancelled. No drafts were saved.',{exact:true}).waitFor();
+  await page.getByRole('region',{name:'Generation result'}).getByText('Generation cancelled',{exact:true}).waitFor();await page.getByRole('region',{name:'Generation result'}).getByText('No drafts were saved.',{exact:true}).waitFor();
   assert.equal(store.all('content').length,4);
   pauseArtwork=false;
   releaseArtwork?.();
@@ -99,12 +134,12 @@ try{
   const created=store.all('content').find(c=>c.title==='AI campaign');assert.ok(created.design);assert.ok(created.rendered);
   await page.getByRole('button',{name:'Edit AI campaign',exact:true}).click();
   assert.equal(await page.locator('[data-layout],#edit-color,[name=designHTML],[name=designCSS],[name=headline],#content-image').count(),0);checks.push('no manual canvas or code controls');
-  await revise('Make it softer with a stronger headline');await page.getByText('AI revision ready. Save to keep it.',{exact:true}).waitFor();
+  await revise('Make it softer with a stronger headline');await page.getByText('Revision ready to review. Unsaved changes.',{exact:true}).waitFor();
   assert.equal(await page.locator('[aria-label="Generated copy"] h3').textContent(),'A new perspective.');assert.equal(store.get('content',created.id).headline,created.headline);assert.equal(imageRequests,2);checks.push('unsaved prompt revision preserves artwork');
   assert.match(await page.locator('[aria-label="Generated copy"]').textContent(),/<script>literal text<\/script>/);assert.equal(await page.locator('[aria-label="Generated copy"] script').count(),0);checks.push('copy renders as escaped text');
   await page.getByRole('button',{name:'Undo revision',exact:true}).click();assert.equal(await page.locator('[aria-label="Generated copy"] h3').textContent(),created.headline);checks.push('undo restores previous design');
   await revise('fail');await page.getByRole('alert').filter({hasText:'invalid revision'}).waitFor();assert.equal(await page.getByLabel('Describe your changes').inputValue(),'fail');assert.equal(await page.locator('[aria-label="Generated copy"] h3').textContent(),created.headline);checks.push('failed revisions preserve preview and request');
-  await page.getByLabel('Generate new artwork').check();await revise('Use new artwork and a softer design');await page.getByText('AI revision ready. Save to keep it.',{exact:true}).waitFor();assert.equal(imageRequests,3);checks.push('explicit artwork regeneration');
+  await page.getByLabel('Generate new artwork').check();await revise('Use new artwork and a softer design');await page.getByText('Revision ready to review. Unsaved changes.',{exact:true}).waitFor();assert.equal(imageRequests,3);checks.push('explicit artwork regeneration');
   await selectChoice(page,page.getByLabel('Status',{exact:true}),'Scheduled');await page.locator('[name=scheduledAt]').fill('2026-11-02T10:00');
   await page.screenshot({path:'output/playwright/editor-desktop.png',fullPage:true});
   const png=page.waitForEvent('download');await page.getByRole('button',{name:'PNG',exact:true}).click();const file=await png;await file.saveAs('output/playwright/creative-export.png');
@@ -121,7 +156,7 @@ try{
   await page.getByRole('button',{name:'Close',exact:true}).click();await page.getByRole('button',{name:'Edit AI campaign',exact:true}).click();
   const response=page.waitForResponse(r=>r.url().endsWith('/api/revise'));assert.ok(releaseRevision);releaseRevision();await response;
   await page.waitForFunction(()=>document.querySelector('#revision-form')?.getAttribute('aria-busy')==='false');
-  assert.equal(await page.getByText('Changes stay in this preview until you save.',{exact:true}).count(),1);assert.equal(await page.getByLabel('Status',{exact:true}).textContent(),'Scheduled');checks.push('closed and reopened editor ignores late responses');
+  assert.equal(await page.getByText(/Revision ready to review|Unsaved changes/).count(),0);assert.equal(await page.getByLabel('Status',{exact:true}).textContent(),'Scheduled');checks.push('closed and reopened editor ignores late responses');
   await page.setViewportSize({width:390,height:844});assert.ok(await page.getByRole('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1));await page.screenshot({path:'output/playwright/hybrid-editor-mobile.png'});checks.push('mobile editor fits viewport');
   await page.getByRole('button',{name:'Close',exact:true}).click();await page.screenshot({path:'output/playwright/studio-mobile.png',fullPage:true});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));checks.push('mobile studio fits viewport');
   await page.setViewportSize({width:1440,height:1000});await page.getByRole('button',{name:'Calendar',exact:true}).click();await page.getByRole('button',{name:'Plan my week',exact:true}).click();await selectChoice(page,page.getByLabel('Generation mode',{exact:true}),'Design templates');await page.getByRole('button',{name:'Create my week',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('[role=dialog]'));assert.equal(store.all('content').filter(c=>c.scheduledAt).length,6);checks.push('existing weekly planning');
@@ -155,8 +190,8 @@ try{
   const secondBrand=store.all('brand').find(b=>b.id!==firstBrand).id;
   await selectChoice(page,page.getByRole('combobox',{name:'Active brand'}),store.get('brand',firstBrand).name);await page.getByRole('button',{name:'Assistant',exact:true}).click();
   await page.getByLabel('Message to brand assistant').fill('delay-chat');await page.getByRole('button',{name:'Send',exact:true}).click();
-  await page.getByText('Thinking with your selected AI provider…',{exact:true}).waitFor();await Promise.race([delayedChatStarted,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Delayed chat fixture was not reached.')),15000))]);
-  await selectChoice(page,page.getByRole('combobox',{name:'Active brand'}),store.get('brand',secondBrand).name);await page.getByRole('heading',{name:'Find your next direction',exact:true}).waitFor();
+  await page.getByText('Waiting for your writing app to reply…',{exact:true}).waitFor();await Promise.race([delayedChatStarted,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Delayed chat fixture was not reached.')),15000))]);
+  await selectChoice(page,page.getByRole('combobox',{name:'Active brand'}),store.get('brand',secondBrand).name);await page.getByRole('heading',{name:'Try a question',exact:true}).waitFor();
   const chatResponse=page.waitForResponse(r=>r.url().endsWith('/api/chat'));releaseChat();await chatResponse;
   assert.equal(await page.getByRole('log').getByText('Fixture advice: delay-chat',{exact:true}).count(),0);assert.equal(await page.getByLabel('Message to brand assistant').inputValue(),'');assert.equal(await page.getByRole('button',{name:'Send',exact:true}).isDisabled(),true);checks.push('assistant ignores late response after brand switch');
   await page.getByRole('button',{name:'Settings',exact:true}).click();

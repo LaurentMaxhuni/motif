@@ -11,7 +11,9 @@ pnpm install --frozen-lockfile
 pnpm start
 ```
 
-Open **http://127.0.0.1:3333**. Or double-click `start-motif.cmd`. To choose another port in PowerShell: `$env:PORT=3334; pnpm start`.
+Open **http://127.0.0.1:3333** for the landing page, **http://127.0.0.1:3333/app** for the studio, or **http://127.0.0.1:3333/privacy** for the privacy policy. Or double-click `start-motif.cmd`. To choose another port in PowerShell, run `$env:PORT=3334; pnpm start`.
+
+The standalone marketing site in [site/](site/README.md) can be built and deployed separately.
 
 `pnpm start` type-checks the project and builds the React frontend before starting the local server. Node runs the server, tests, and scripts directly from TypeScript. Internet is needed to install dependencies and to use cloud-backed CLI providers. Local templates and configured local models can work offline.
 
@@ -37,7 +39,8 @@ SQLite uses the existing `data/motif.sqlite` document format with WAL journaling
 - Creative studio for social posts, ads, emails, SEO articles, and video scripts.
 - Offline design templates, clearly distinguished from local AI generation.
 - Configurable loopback text/image endpoints plus Codex, Claude Code, OpenCode, Pi and OMP CLI text providers, installation checks, and brand-aware chat.
-- **HTML/CSS + image mode:** selected text AI provider designs a fresh composition and artwork prompt; selected image provider generates the artwork; an isolated local Chrome renderer combines them into a 1080 × 1080 creative.
+- **HTML/CSS + image mode:** selected text AI provider designs a fresh composition and artwork prompt; selected image provider generates the artwork; an isolated local Chrome renderer combines them into a static creative at your selected size.
+- Agency-style pipeline with six stage-specific designer agents and twelve specialist craft skills, from strategy and art direction to accessibility and visual critique.
 - AI creative review: request changes in plain language, optionally regenerate artwork, undo the last revision, save, and export PNG or full-copy Markdown. Existing template creations remain readable and exportable.
 - Draft, Approved, Scheduled, and Ready states, local content calendar, and five-day draft planning.
 - Workspace activity, CSV export, JSON backup, and additive backup import.
@@ -91,13 +94,13 @@ Text uses `/chat/completions`; generation requests JSON-object output. Choose a 
 
 ### Create and revise a finished design with AI
 
-1. Configure a **text AI provider** and an **image AI provider** in Settings. Images can use Cloudflare Workers AI, a custom local URL or Unsloth Studio.
-2. In Creative studio enter a brief and start with **1 variation**. AI generates the complete design and artwork; no canvas editor is required.
-3. Motif asks the text model for copy, HTML, CSS, and an artwork prompt. It sends that prompt to the image model, embeds the returned artwork, and renders the result locally. Larger batches generate artwork sequentially and can take several minutes.
+1. Configure a **text AI provider** and an **image AI provider** in Settings. Images can use Cloudflare Workers AI, a custom local URL or Unsloth Studio. Open **Recommended models by quality level** under each provider for Fast, Balanced and Best quality picks.
+2. In Studio, enter a brief, choose the social channel and canvas format, and start with **1 variation**. Choose square, portrait, tall pin, full-screen vertical, landscape or a custom size. Custom canvases accept 320–1920 px per side and up to 2,073,600 pixels.
+3. Motif plans a concept, then asks the text model for copy, HTML, CSS and an artwork prompt. Hallmark and Taste Skill v2 principles guide the signature visual, hierarchy and restraint. The renderer checks placement margins, contrast and overlapping text. It sends that prompt to the image model, embeds the returned artwork, and renders the result locally. Larger batches generate artwork sequentially and can take several minutes.
 
    Studio shows the current stage and how many drafts are prepared. You can refresh or leave Studio and come back while Motif is running. Cancel to stop the batch, or retry a failed or cancelled job with the same brief and calendar dates. Drafts are saved together when the full batch is ready. Restarting the server clears job progress and retry history.
 4. Open the creation, describe a change, and click **Revise with AI**. Copy and composition are revised together. **Generate new artwork** replaces the artwork; leave it unchecked to preserve existing artwork. Older creations without artwork receive AI artwork on their first revision. **Undo revision** restores the previous preview. A revision returns to Draft and clears its scheduled date, requiring a new review. **Save creation** persists the preview; closing it discards unsaved changes. Invalid output or failed generation leaves the previous preview and saved creation intact.
-5. Download **PNG** for a ready-to-use creative, or **HTML** for a self-contained design with artwork embedded. Full caption/article/script text remains separately exportable. For email and SEO content the square is a promotional creative; the full copy is not squeezed into the image.
+5. Download **PNG** for a ready-to-use creative, or **HTML** for a self-contained design with artwork embedded. Full caption/article/script text remains separately exportable. Video scripts export separately from static covers. Email and SEO copy also export separately from their promotional artwork.
 
 This mode uses model-authored compositions, not the four SVG template layouts. Text stays separate from artwork. Current artwork generation is text-to-image; it does not send uploaded product photos to an image-editing model or guarantee exact product reproduction.
 
@@ -127,6 +130,8 @@ Calendar dates alone remain local reminders. External delivery happens only thro
 
 ## Verify
 
+Public pages are rendered to static HTML during the build and hydrated by React. They remain readable without JavaScript and never load workspace data. Their visual system is documented in [docs/marketing-design.md](docs/marketing-design.md). The privacy text is a factual template for the local app, not legal advice or a policy for an independently hosted service.
+
 ```powershell
 pnpm run check
 pnpm run build
@@ -135,8 +140,17 @@ node --experimental-strip-types scripts/smoke.ts
 node --experimental-strip-types scripts/features-smoke.ts
 node --experimental-strip-types scripts/navigation-smoke.ts
 node --experimental-strip-types scripts/select-smoke.ts
+node --experimental-strip-types scripts/landing-smoke.mjs
 ```
 
 Build before running tests. Backend tests cover local AI contracts, rendering, atomic failures, persistence, backups, scheduling, network boundaries and compiled-asset allowlists. Browser suites use installed Chrome and isolated in-memory databases to verify AI creation/revision/undo/export, approvals, planning, onboarding, research, themes, connector review/delivery and responsive keyboard navigation. Set `CHROME_PATH` to override the executable. Screenshots and results are written under `output/playwright/` (Git-ignored). Model and provider responses are deterministic fixtures; actual model quality and live platform acceptance remain unverified.
 
 Node 22 may print an experimental warning for its built-in SQLite module. This is expected.
+
+## License
+
+Motif code is [MIT licensed](LICENSE). Bundled Instrument Sans and DM Mono retain their SIL Open Font Licenses in `src/marketing/assets`. Dependencies retain their respective licenses. Public product captures use synthetic sample data, not personal workspaces.
+
+### Public search configuration
+
+Set SITE_URL to the production HTTPS origin before building. This enables canonical URLs, indexable public pages, and the sitemap. Without it, local builds remain noindex and robots.txt disallows crawling. The studio remains noindex. Deploy publicly before submitting the sitemap to search engines.
