@@ -39,7 +39,7 @@ SQLite uses the existing `data/motif.sqlite` document format with WAL journaling
 - Creative studio for social posts, ads, emails, SEO articles, and video scripts.
 - Offline design templates, clearly distinguished from local AI generation.
 - Configurable loopback text/image endpoints plus Codex, Claude Code, OpenCode, Pi and OMP CLI text providers, installation checks, and brand-aware chat.
-- **HTML/CSS + image mode:** selected text AI provider designs a fresh composition and artwork prompt; selected image provider generates the artwork; an isolated local Chrome renderer combines them into a 1080 × 1080 creative.
+- **HTML/CSS + image mode:** selected text AI provider designs a fresh composition and artwork prompt; selected image provider generates the artwork; an isolated local Chrome renderer combines them into a static creative at your selected size.
 - Agency-style pipeline with six stage-specific designer agents and twelve specialist craft skills, from strategy and art direction to accessibility and visual critique.
 - AI creative review: request changes in plain language, optionally regenerate artwork, undo the last revision, save, and export PNG or full-copy Markdown. Existing template creations remain readable and exportable.
 - Draft, Approved, Scheduled, and Ready states, local content calendar, and five-day draft planning.
@@ -94,13 +94,13 @@ Text uses `/chat/completions`; generation requests JSON-object output. Choose a 
 
 ### Create and revise a finished design with AI
 
-1. Configure a **text AI provider** and an **image AI provider** in Settings. Images can use Cloudflare Workers AI, a custom local URL or Unsloth Studio.
-2. In Creative studio enter a brief and start with **1 variation**. AI generates the complete design and artwork; no canvas editor is required.
-3. Motif asks the text model for copy, HTML, CSS, and an artwork prompt. It sends that prompt to the image model, embeds the returned artwork, and renders the result locally. Larger batches generate artwork sequentially and can take several minutes.
+1. Configure a **text AI provider** and an **image AI provider** in Settings. Images can use Cloudflare Workers AI, a custom local URL or Unsloth Studio. Open **Recommended models by quality level** under each provider for Fast, Balanced and Best quality picks.
+2. In Studio, enter a brief, choose the social channel and canvas format, and start with **1 variation**. Choose square, portrait, tall pin, full-screen vertical, landscape or a custom size. Custom canvases accept 320–1920 px per side and up to 2,073,600 pixels.
+3. Motif plans a concept, then asks the text model for copy, HTML, CSS and an artwork prompt. Hallmark and Taste Skill v2 principles guide the signature visual, hierarchy and restraint. The renderer checks placement margins, contrast and overlapping text. It sends that prompt to the image model, embeds the returned artwork, and renders the result locally. Larger batches generate artwork sequentially and can take several minutes.
 
    Studio shows the current stage and how many drafts are prepared. You can refresh or leave Studio and come back while Motif is running. Cancel to stop the batch, or retry a failed or cancelled job with the same brief and calendar dates. Drafts are saved together when the full batch is ready. Restarting the server clears job progress and retry history.
 4. Open the creation, describe a change, and click **Revise with AI**. Copy and composition are revised together. **Generate new artwork** replaces the artwork; leave it unchecked to preserve existing artwork. Older creations without artwork receive AI artwork on their first revision. **Undo revision** restores the previous preview. A revision returns to Draft and clears its scheduled date, requiring a new review. **Save creation** persists the preview; closing it discards unsaved changes. Invalid output or failed generation leaves the previous preview and saved creation intact.
-5. Download **PNG** for a ready-to-use creative, or **HTML** for a self-contained design with artwork embedded. Full caption/article/script text remains separately exportable. For email and SEO content the square is a promotional creative; the full copy is not squeezed into the image.
+5. Download **PNG** for a ready-to-use creative, or **HTML** for a self-contained design with artwork embedded. Full caption/article/script text remains separately exportable. Video scripts export separately from static covers. Email and SEO copy also export separately from their promotional artwork.
 
 This mode uses model-authored compositions, not the four SVG template layouts. Text stays separate from artwork. Current artwork generation is text-to-image; it does not send uploaded product photos to an image-editing model or guarantee exact product reproduction.
 

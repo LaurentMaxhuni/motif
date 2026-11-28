@@ -7,6 +7,8 @@ import { FieldSelect, FieldSelectItem } from '@/components/field-select'
 import { api } from '@/lib/api'
 import { localServers, textGuides, type ProviderGuide } from '@/lib/providers'
 import { cliProviders, type CliProvider, type Settings } from '@/lib/types'
+import { writingModels } from '@/lib/model-recommendations'
+import { ModelRecommendations } from '@/components/model-recommendations'
 
 interface Model { id: string; label?: string; description?: string }
 const DEFAULT = '__default__', CUSTOM = '__custom__'
@@ -69,6 +71,7 @@ export function GuideCard({ guide, summary = guide.summary }: { guide: ProviderG
 
 export function TextProviderFields({ settings, onChange, disabled = false }: { settings: Settings; onChange: (value: Settings) => void; disabled?: boolean }) {
   const provider = settings.textProvider || 'local'
+  const recommended = writingModels(provider)
   const isLocal = provider === 'local'
   const profile = !isLocal ? settings.cliProfiles?.[provider] || { executable: '', model: '' } : null
   const model = isLocal ? settings.textModel : profile?.model || ''
@@ -163,6 +166,7 @@ export function TextProviderFields({ settings, onChange, disabled = false }: { s
       <p className="text-xs text-muted-foreground">Writes copy and designs layouts. It can also suggest Brand DNA from website excerpts.</p>
     </div>
     <GuideCard guide={textGuides[provider]} summary={isLocal ? 'Use a model running in Ollama, LM Studio or another compatible app on this computer.' : undefined}/>
+    <ModelRecommendations models={recommended.models.map(model => ({ model, href: recommended.href }))} note={recommended.note}/>
     {isLocal && <div className="grid gap-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
       <div className="space-y-2">
         <Label htmlFor="text-app">App</Label>

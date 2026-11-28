@@ -8,6 +8,8 @@ import { api } from '@/lib/api'
 import { imageGuides } from '@/lib/providers'
 import { GuideCard, ProviderStatus, providerError, type ProviderCheck } from '@/components/text-provider-fields'
 import type { ImageProvider, Settings } from '@/lib/types'
+import { imageModelRecommendations } from '@/lib/model-recommendations'
+import { ModelRecommendations } from '@/components/model-recommendations'
 
 export function ImageProviderFields({ settings, onChange, credentialStatus = {}, disabled = false }: {
   settings: Settings; onChange: (value: Settings) => void; credentialStatus?: Partial<Record<ImageProvider, boolean>>; disabled?: boolean
@@ -76,6 +78,9 @@ export function ImageProviderFields({ settings, onChange, credentialStatus = {},
       <p className="text-xs text-muted-foreground">Creates artwork for your campaigns.</p>
     </div>
     <GuideCard guide={imageGuides[provider]} summary={isCloud ? 'Makes images with FLUX.1 Schnell on Cloudflare Workers AI.' : undefined} />
+    <ModelRecommendations models={imageModelRecommendations(provider)} note={isCloud
+      ? 'Motif’s Cloudflare connection uses FLUX.1 Schnell. Balanced and Best quality picks need a compatible local image server.'
+      : 'Load the model in your image app and use its listed ID. Model support and memory requirements vary by server.'}/>
     {isCloud ? <div className="space-y-2">
       <Label htmlFor="cloudflare-account">Cloudflare account ID</Label>
       <Input id="cloudflare-account" value={account} onChange={event => change('cloudflareAccountId', event.target.value)}
